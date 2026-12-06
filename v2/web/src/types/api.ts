@@ -19,6 +19,17 @@ export interface WorkoutSession {
   pausedSeconds: number
   endedAt: string | null
   notes: string | null
+  programId: string | null
+  programWeek: number | null
+  programDay: number | null
+  createdAt: string
+}
+
+export interface Program {
+  id: string
+  name: string
+  weeks: number
+  daysPerWeek: number
   createdAt: string
 }
 

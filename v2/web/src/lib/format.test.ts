@@ -5,7 +5,9 @@ import {
   formatDuration,
   formatHours,
   formatList,
+  formatProgramDay,
   formatShortDateWithYear,
+  formatShortProgramDay,
   formatWeekdayName,
   formatWeeks,
 } from './format'
@@ -94,5 +96,15 @@ describe('formatList', () => {
 describe('formatShortDateWithYear', () => {
   it('includes the year', () => {
     expect(formatShortDateWithYear(new Date(2025, 2, 14))).toContain('2025')
+  })
+})
+
+describe('formatProgramDay', () => {
+  it('spells out the week and day', () => {
+    expect(formatProgramDay({ week: 2, day: 3 })).toBe('Week 2 · Day 3')
+  })
+
+  it('shortens to fit a history tile', () => {
+    expect(formatShortProgramDay({ week: 12, day: 3 })).toBe('W12 · D3')
   })
 })

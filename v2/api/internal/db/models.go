@@ -181,6 +181,16 @@ type Milestone struct {
 	RPE        *float64   `json:"rpe"`
 }
 
+type Program struct {
+	ID          uuid.UUID `json:"id"`
+	UserID      uuid.UUID `json:"userId"`
+	Name        string    `json:"name"`
+	Weeks       int16     `json:"weeks"`
+	DaysPerWeek int16     `json:"daysPerWeek"`
+	CreatedAt   time.Time `json:"createdAt"`
+	UpdatedAt   time.Time `json:"updatedAt"`
+}
+
 type SwolGymCheckin struct {
 	ID          int64     `json:"id"`
 	UserID      uuid.UUID `json:"userId"`
@@ -206,4 +216,7 @@ type WorkoutSession struct {
 	UpdatedAt     time.Time     `json:"updatedAt"`
 	Notes         *string       `json:"notes"`
 	Kind          SessionKind   `json:"kind"`
+	ProgramWeek   *int16        `json:"programWeek"`
+	ProgramDay    *int16        `json:"programDay"`
+	ProgramID     *uuid.UUID    `json:"programId"`
 }

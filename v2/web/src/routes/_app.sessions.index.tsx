@@ -8,6 +8,7 @@ import { buttonVariants } from '#/components/ui/button'
 import {
   currentSessionQuery,
   legacyCheckInsQuery,
+  programsQuery,
   sessionsQuery,
 } from '#/lib/queries'
 
@@ -17,6 +18,7 @@ export const Route = createFileRoute('/_app/sessions/')({
       queryClient.query({ ...currentSessionQuery, staleTime: 'static' }),
       queryClient.query({ ...sessionsQuery, staleTime: 'static' }),
       queryClient.query({ ...legacyCheckInsQuery, staleTime: 'static' }),
+      queryClient.query({ ...programsQuery, staleTime: 'static' }),
     ]),
   pendingComponent: () => <p>Loading…</p>,
   errorComponent: PageLoadError,

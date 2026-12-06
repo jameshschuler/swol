@@ -16,6 +16,7 @@ import { formatDate, formatDuration } from '#/lib/format'
 import { sessionQuery } from '#/lib/queries'
 import { elapsedSeconds, sessionTimes } from '#/lib/sessions'
 import { SessionNotes } from './SessionNotes'
+import { SessionProgramDay } from './SessionProgramDay'
 import { SessionStatusBadge } from './SessionStatusBadge'
 import { SessionTimer } from './SessionTimer'
 
@@ -54,6 +55,10 @@ export function SessionDetail({ sessionId }: { sessionId: string }) {
                   ) : (
                     <SessionTimer session={session} />
                   ))}
+                <SessionProgramDay
+                  key={`program-${session.id}`}
+                  session={session}
+                />
                 <SessionNotes key={session.id} session={session} />
               </CardContent>
             </Card>

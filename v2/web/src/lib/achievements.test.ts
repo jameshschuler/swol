@@ -30,6 +30,9 @@ const session = (
   pausedSeconds: 0,
   endedAt: startedAt,
   notes: null,
+  programId: null,
+  programWeek: null,
+  programDay: null,
   createdAt: startedAt,
   ...overrides,
 })

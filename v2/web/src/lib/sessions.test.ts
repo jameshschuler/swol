@@ -15,6 +15,9 @@ const session = (overrides: Partial<WorkoutSession>): WorkoutSession => ({
   pausedSeconds: 0,
   endedAt: null,
   notes: null,
+  programId: null,
+  programWeek: null,
+  programDay: null,
   createdAt: '2026-10-01T12:00:00Z',
   ...overrides,
 })

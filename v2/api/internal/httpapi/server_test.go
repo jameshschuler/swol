@@ -38,6 +38,8 @@ type fakeQueries struct {
 	hidden          []uuid.UUID
 	milestones      []db.Milestone
 	goals           []db.Goal
+	programs        []db.Program
+	programDeleted  bool
 }
 
 func (f *fakeQueries) GetOrCreateUserSettings(_ context.Context, userID uuid.UUID) (db.UserSettings, error) {
