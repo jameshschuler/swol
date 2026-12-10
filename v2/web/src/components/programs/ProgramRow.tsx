@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { Pencil, Trash2 } from 'lucide-react'
 import { ConfirmDialog } from '#/components/shared/ConfirmDialog'
 import { FormSheet } from '#/components/shared/FormSheet'
@@ -19,7 +20,13 @@ export function ProgramRow({
   return (
     <li className="flex items-start gap-3 rounded-base border-2 border-border bg-secondary-background p-3">
       <div className="min-w-0 flex-1">
-        <p className="truncate font-heading">{program.name}</p>
+        <Link
+          to="/programs/$programId"
+          params={{ programId: program.id }}
+          className="block truncate rounded-base font-heading underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2 focus-visible:outline-none"
+        >
+          {program.name}
+        </Link>
         <p className="text-sm tabular-nums">
           {formatWeeks(program.weeks)} · {program.daysPerWeek} days a week ·{' '}
           {visits} {visits === 1 ? 'visit' : 'visits'} tagged
@@ -33,7 +40,7 @@ export function ProgramRow({
               variant="neutral"
               size="icon-sm"
               aria-label={`Edit ${program.name}`}
-              title="Edit program"
+              title="Edit name, weeks and days"
             >
               <Pencil />
             </Button>

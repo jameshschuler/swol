@@ -11,6 +11,15 @@ type meResponse struct {
 	ID         string        `json:"id"`
 	Email      string        `json:"email"`
 	WeightUnit db.WeightUnit `json:"weightUnit"`
+	Features   features      `json:"features"`
+}
+
+type features struct {
+	ProgramDrafting bool `json:"programDrafting"`
+}
+
+func (s *Server) me(user auth.User, unit db.WeightUnit) meResponse {
+	return meResponse{ID: user.ID.String(), Email: user.Email, WeightUnit: unit, Features: features{ProgramDrafting: s.drafter != nil}}
 }
 
 func (s *Server) getMe(w http.ResponseWriter, r *http.Request) error {
@@ -19,7 +28,7 @@ func (s *Server) getMe(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusOK, meResponse{ID: user.ID.String(), Email: user.Email, WeightUnit: settings.WeightUnit})
+	writeJSON(w, http.StatusOK, s.me(user, settings.WeightUnit))
 	return nil
 }
 
@@ -39,6 +48,6 @@ func (s *Server) updateMe(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusOK, meResponse{ID: user.ID.String(), Email: user.Email, WeightUnit: settings.WeightUnit})
+	writeJSON(w, http.StatusOK, s.me(user, settings.WeightUnit))
 	return nil
 }

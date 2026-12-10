@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"encoding/json"
 	"errors"
 	"net/http"
 	"strings"
@@ -18,9 +19,10 @@ const (
 )
 
 type programBody struct {
-	Name        string `json:"name"`
-	Weeks       int16  `json:"weeks"`
-	DaysPerWeek int16  `json:"daysPerWeek"`
+	Name        string          `json:"name"`
+	Weeks       int16           `json:"weeks"`
+	DaysPerWeek int16           `json:"daysPerWeek"`
+	Plan        json.RawMessage `json:"plan"`
 }
 
 func decodeProgram(r *http.Request) (programBody, error) {
@@ -28,17 +30,28 @@ func decodeProgram(r *http.Request) (programBody, error) {
 	if err := decodeJSON(r, &body); err != nil {
 		return body, err
 	}
-	body.Name = strings.TrimSpace(body.Name)
-	if body.Name == "" || tooLong(body.Name, 100) {
-		return body, badRequest("name must be 1-100 characters")
+	return body, validateProgram(&body)
+}
+
+func validateProgram(program *programBody) error {
+	if err := validateProgramSize(program); err != nil {
+		return err
 	}
-	if body.Weeks < 1 || body.Weeks > maxProgramWeeks {
-		return body, badRequest("weeks must be 1-52")
+	return validatePlan(program.Plan, program.Weeks, program.DaysPerWeek)
+}
+
+func validateProgramSize(program *programBody) error {
+	program.Name = strings.TrimSpace(program.Name)
+	if program.Name == "" || tooLong(program.Name, 100) {
+		return badRequest("name must be 1-100 characters")
 	}
-	if body.DaysPerWeek < 1 || body.DaysPerWeek > maxProgramDays {
-		return body, badRequest("daysPerWeek must be 1-7")
+	if program.Weeks < 1 || program.Weeks > maxProgramWeeks {
+		return badRequest("weeks must be 1-52")
 	}
-	return body, nil
+	if program.DaysPerWeek < 1 || program.DaysPerWeek > maxProgramDays {
+		return badRequest("daysPerWeek must be 1-7")
+	}
+	return nil
 }
 
 func (s *Server) listPrograms(w http.ResponseWriter, r *http.Request) error {
@@ -58,7 +71,7 @@ func (s *Server) createProgram(w http.ResponseWriter, r *http.Request) error {
 	}
 
 	user := auth.FromContext(r.Context())
-	program, err := s.queries.CreateProgram(r.Context(), db.CreateProgramParams{UserID: user.ID, Name: body.Name, Weeks: body.Weeks, DaysPerWeek: body.DaysPerWeek})
+	program, err := s.queries.CreateProgram(r.Context(), db.CreateProgramParams{UserID: user.ID, Name: body.Name, Weeks: body.Weeks, DaysPerWeek: body.DaysPerWeek, Plan: body.Plan})
 	if err != nil {
 		return err
 	}
@@ -77,7 +90,7 @@ func (s *Server) updateProgram(w http.ResponseWriter, r *http.Request) error {
 	}
 
 	user := auth.FromContext(r.Context())
-	program, err := s.queries.UpdateProgram(r.Context(), db.UpdateProgramParams{ID: id, UserID: user.ID, Name: body.Name, Weeks: body.Weeks, DaysPerWeek: body.DaysPerWeek})
+	program, err := s.queries.UpdateProgram(r.Context(), db.UpdateProgramParams{ID: id, UserID: user.ID, Name: body.Name, Weeks: body.Weeks, DaysPerWeek: body.DaysPerWeek, Plan: body.Plan})
 	if errors.Is(err, pgx.ErrNoRows) {
 		_, err := s.queries.GetProgram(r.Context(), db.GetProgramParams{ID: id, UserID: user.ID})
 		if errors.Is(err, pgx.ErrNoRows) {

@@ -2,7 +2,10 @@ package httpapi
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -30,7 +33,7 @@ func (f *fakeQueries) GetProgram(_ context.Context, arg db.GetProgramParams) (db
 }
 
 func (f *fakeQueries) CreateProgram(_ context.Context, arg db.CreateProgramParams) (db.Program, error) {
-	program := db.Program{ID: uuid.New(), UserID: arg.UserID, Name: arg.Name, Weeks: arg.Weeks, DaysPerWeek: arg.DaysPerWeek}
+	program := db.Program{ID: uuid.New(), UserID: arg.UserID, Name: arg.Name, Weeks: arg.Weeks, DaysPerWeek: arg.DaysPerWeek, Plan: arg.Plan}
 	f.programs = append(f.programs, program)
 	return program, nil
 }
@@ -43,7 +46,7 @@ func (f *fakeQueries) UpdateProgram(_ context.Context, arg db.UpdateProgramParam
 	}
 	for i, program := range f.programs {
 		if program.ID == arg.ID && program.UserID == arg.UserID {
-			f.programs[i].Name, f.programs[i].Weeks, f.programs[i].DaysPerWeek = arg.Name, arg.Weeks, arg.DaysPerWeek
+			f.programs[i].Name, f.programs[i].Weeks, f.programs[i].DaysPerWeek, f.programs[i].Plan = arg.Name, arg.Weeks, arg.DaysPerWeek, arg.Plan
 			return f.programs[i], nil
 		}
 	}
@@ -65,15 +68,15 @@ func TestCreateProgram(t *testing.T) {
 		name, body string
 		want       int
 	}{
-		{"valid", `{"name":" 6-week powerbuilding ","weeks":6,"daysPerWeek":3}`, http.StatusCreated},
-		{"blank name", `{"name":"  ","weeks":6,"daysPerWeek":3}`, http.StatusBadRequest},
-		{"zero weeks", `{"name":"PPL","weeks":0,"daysPerWeek":3}`, http.StatusBadRequest},
-		{"53 weeks", `{"name":"PPL","weeks":53,"daysPerWeek":3}`, http.StatusBadRequest},
-		{"8 days", `{"name":"PPL","weeks":6,"daysPerWeek":8}`, http.StatusBadRequest},
+		{"valid", programJSON(`" 6-week powerbuilding "`, 6, 3), http.StatusCreated},
+		{"blank name", programJSON(`"  "`, 6, 3), http.StatusBadRequest},
+		{"zero weeks", programJSON(`"PPL"`, 0, 3), http.StatusBadRequest},
+		{"53 weeks", programJSON(`"PPL"`, 53, 3), http.StatusBadRequest},
+		{"8 days", programJSON(`"PPL"`, 6, 8), http.StatusBadRequest},
 		{"unknown field", `{"name":"PPL","weeks":6,"daysPerWeek":3,"active":true}`, http.StatusBadRequest},
 	}
 	for _, c := range cases {
-		h := NewHandler(&fakeQueries{}, fakeAuth{allow: true}, nil)
+		h := NewHandler(&fakeQueries{}, fakeAuth{allow: true}, nil, nil)
 		rec := request(t, h, http.MethodPost, "/api/v1/programs", c.body)
 		if rec.Code != c.want {
 			t.Errorf("%s: %d %s", c.name, rec.Code, rec.Body)
@@ -89,9 +92,9 @@ func TestUpdateAndDeleteProgram(t *testing.T) {
 	own := db.Program{ID: uuid.New(), UserID: testUser.ID, Name: "PPL", Weeks: 4, DaysPerWeek: 3}
 	other := db.Program{ID: uuid.New(), UserID: uuid.New(), Name: "5/3/1", Weeks: 4, DaysPerWeek: 4}
 	path := func(id uuid.UUID) string { return "/api/v1/programs/" + id.String() }
-	body := `{"name":"PPL","weeks":6,"daysPerWeek":3}`
+	body := programJSON(`"PPL"`, 6, 3)
 
-	h := NewHandler(&fakeQueries{programs: []db.Program{own, other}}, fakeAuth{allow: true}, nil)
+	h := NewHandler(&fakeQueries{programs: []db.Program{own, other}}, fakeAuth{allow: true}, nil, nil)
 	if rec := request(t, h, http.MethodPatch, path(own.ID), body); rec.Code != http.StatusOK || decode[db.Program](t, rec.Body.String()).Weeks != 6 {
 		t.Fatalf("update own: %d %s", rec.Code, rec.Body)
 	}
@@ -122,14 +125,77 @@ func TestShrinkProgramBelowTaggedVisits(t *testing.T) {
 		name, body string
 		want       int
 	}{
-		{"fewer weeks than tagged", `{"name":"Powerbuilding","weeks":4,"daysPerWeek":3}`, http.StatusConflict},
-		{"fewer days than tagged", `{"name":"Powerbuilding","weeks":6,"daysPerWeek":2}`, http.StatusConflict},
-		{"still fits every tag", `{"name":"Powerbuilding","weeks":5,"daysPerWeek":3}`, http.StatusOK},
+		{"fewer weeks than tagged", programJSON(`"Powerbuilding"`, 4, 3), http.StatusConflict},
+		{"fewer days than tagged", programJSON(`"Powerbuilding"`, 6, 2), http.StatusConflict},
+		{"still fits every tag", programJSON(`"Powerbuilding"`, 5, 3), http.StatusOK},
 	}
 	for _, c := range cases {
-		h := NewHandler(&fakeQueries{programs: []db.Program{program}, sessions: []db.WorkoutSession{tagged}}, fakeAuth{allow: true}, nil)
+		h := NewHandler(&fakeQueries{programs: []db.Program{program}, sessions: []db.WorkoutSession{tagged}}, fakeAuth{allow: true}, nil, nil)
 		if rec := request(t, h, http.MethodPatch, path, c.body); rec.Code != c.want {
 			t.Errorf("%s: %d %s", c.name, rec.Code, rec.Body)
 		}
+	}
+}
+
+func emptySchedule(weeks, daysPerWeek int) string {
+	row := `[` + strings.TrimSuffix(strings.Repeat(`"",`, daysPerWeek), ",") + `]`
+	return `[` + strings.TrimSuffix(strings.Repeat(row+",", weeks), ",") + `]`
+}
+
+func programJSON(name string, weeks, daysPerWeek int) string {
+	return fmt.Sprintf(`{"name":%s,"weeks":%d,"daysPerWeek":%d,"plan":{"workouts":[],"schedule":%s}}`, name, weeks, daysPerWeek, emptySchedule(max(weeks, 0), max(daysPerWeek, 0)))
+}
+
+func TestValidatePlan(t *testing.T) {
+	workouts := `"workouts":[{"id":"a","name":"Heavy Bench","exercises":[{"exerciseId":"e1","prescription":"1 × RM","mainLift":true}]},{"id":"b","name":"Squat","exercises":[]}]`
+	cases := []struct {
+		name, plan string
+		wantOK     bool
+	}{
+		{"empty schedule", `{"schedule":[["",""],["",""]]}`, true},
+		{"workouts in the schedule", `{` + workouts + `,"notes":"Rest 2-3 min","schedule":[["a","b"],["b",""]]}`, true},
+		{"missing", ``, false},
+		{"not an object", `[1,2]`, false},
+		{"null", `null`, false},
+		{"too few weeks", `{"schedule":[["",""]]}`, false},
+		{"too many days", `{"schedule":[["","",""],["",""]]}`, false},
+		{"unknown workout", `{` + workouts + `,"schedule":[["a","c"],["",""]]}`, false},
+		{"duplicate workout id", `{"workouts":[{"id":"a","name":"A","exercises":[]},{"id":"a","name":"B","exercises":[]}],"schedule":[["",""],["",""]]}`, false},
+		{"unnamed workout", `{"workouts":[{"id":"a","exercises":[]}],"schedule":[["",""],["",""]]}`, false},
+		{"workout without exercises", `{"workouts":[{"id":"a","name":"A"}],"schedule":[["",""],["",""]]}`, false},
+		{"exercise without an id", `{"workouts":[{"id":"a","name":"A","exercises":[{"prescription":"3 × 8"}]}],"schedule":[["",""],["",""]]}`, false},
+		{"blank workout id", `{"workouts":[{"id":""}],"schedule":[["",""],["",""]]}`, false},
+		{"too large", `{"notes":"` + strings.Repeat("x", maxPlanBytes) + `","schedule":[["",""],["",""]]}`, false},
+	}
+	for _, c := range cases {
+		err := validatePlan(json.RawMessage(c.plan), 2, 2)
+		if (err == nil) != c.wantOK {
+			t.Errorf("%s: err = %v", c.name, err)
+		}
+	}
+}
+
+func TestFitPlan(t *testing.T) {
+	raw := json.RawMessage(`{"workouts":[{"id":"a","name":"A","exercises":[]}],"progression":[{"topSet":"10RM"}],"schedule":[["a","gone","a"]]}`)
+	fitted, err := fitPlan(raw, 2, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var plan programPlan
+	if err := json.Unmarshal(fitted, &plan); err != nil {
+		t.Fatal(err)
+	}
+	want := [][]string{{"a", ""}, {"", ""}}
+	if fmt.Sprint(plan.Schedule) != fmt.Sprint(want) {
+		t.Errorf("schedule = %v, want %v", plan.Schedule, want)
+	}
+	if len(plan.Progression) != 2 || plan.Progression[0].TopSet != "10RM" {
+		t.Errorf("progression = %+v", plan.Progression)
+	}
+	if err := validatePlan(fitted, 2, 2); err != nil {
+		t.Errorf("fitted plan fails validation: %v", err)
+	}
+	if empty, _ := fitPlan(json.RawMessage(`{}`), 1, 1); !strings.Contains(string(empty), `"workouts":[]`) {
+		t.Errorf("empty plan = %s", empty)
 	}
 }

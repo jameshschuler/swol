@@ -79,7 +79,7 @@ func request(t *testing.T, h http.Handler, method, path, body string) *httptest.
 }
 
 func TestHealthIsPublic(t *testing.T) {
-	h := NewHandler(&fakeQueries{}, fakeAuth{allow: false}, nil)
+	h := NewHandler(&fakeQueries{}, fakeAuth{allow: false}, nil, nil)
 	if rec := request(t, h, http.MethodGet, "/api/health", ""); rec.Code != http.StatusOK {
 		t.Fatalf("status = %d", rec.Code)
 	}
@@ -90,7 +90,7 @@ func TestHealthIsPublic(t *testing.T) {
 
 func TestMe(t *testing.T) {
 	q := &fakeQueries{unit: db.WeightUnitLb}
-	h := NewHandler(q, fakeAuth{allow: true}, nil)
+	h := NewHandler(q, fakeAuth{allow: true}, nil, nil)
 
 	rec := request(t, h, http.MethodGet, "/api/v1/me", "")
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"weightUnit":"lb"`) {
@@ -108,7 +108,7 @@ func TestMe(t *testing.T) {
 }
 
 func TestCreateExercise(t *testing.T) {
-	h := NewHandler(&fakeQueries{}, fakeAuth{allow: true}, nil)
+	h := NewHandler(&fakeQueries{}, fakeAuth{allow: true}, nil, nil)
 	if rec := request(t, h, http.MethodPost, "/api/v1/exercises", `{"name":"  "}`); rec.Code != http.StatusBadRequest {
 		t.Fatalf("blank status = %d", rec.Code)
 	}
@@ -116,7 +116,7 @@ func TestCreateExercise(t *testing.T) {
 		t.Fatalf("create status = %d", rec.Code)
 	}
 
-	dup := NewHandler(&fakeQueries{createExerciseE: &pgconn.PgError{Code: "23505"}}, fakeAuth{allow: true}, nil)
+	dup := NewHandler(&fakeQueries{createExerciseE: &pgconn.PgError{Code: "23505"}}, fakeAuth{allow: true}, nil, nil)
 	if rec := request(t, dup, http.MethodPost, "/api/v1/exercises", `{"name":"Squat"}`); rec.Code != http.StatusConflict {
 		t.Fatalf("duplicate status = %d", rec.Code)
 	}
@@ -128,7 +128,7 @@ func TestCreateExerciseVariation(t *testing.T) {
 	frontSquat := db.Exercise{ID: uuid.New(), Name: "Front Squat", BaseExerciseID: &squat.ID}
 	ownBase := db.Exercise{ID: uuid.New(), UserID: &testUser.ID, Name: "Hack Squat"}
 	private := db.Exercise{ID: uuid.New(), UserID: &someoneElse, Name: "Secret Lift"}
-	h := NewHandler(&fakeQueries{exercises: []db.Exercise{squat, frontSquat, ownBase, private}}, fakeAuth{allow: true}, nil)
+	h := NewHandler(&fakeQueries{exercises: []db.Exercise{squat, frontSquat, ownBase, private}}, fakeAuth{allow: true}, nil, nil)
 
 	body := func(base uuid.UUID) string {
 		return `{"name":"Pin Squat","baseExerciseId":"` + base.String() + `"}`

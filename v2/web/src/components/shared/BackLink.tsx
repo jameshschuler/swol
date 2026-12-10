@@ -5,7 +5,7 @@ export function BackLink({
   to,
   label,
 }: {
-  to: '/sessions' | '/exercises'
+  to: '/sessions' | '/exercises' | '/programs'
   label: string
 }) {
   return (

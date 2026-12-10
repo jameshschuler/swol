@@ -93,9 +93,9 @@ Tag each visit with the program week and day it covered (e.g. 11/23 was Week 2 �
 
 ### Data
 
-- `training_programs` table (v1 already owns `programs`): `id`, `user_id`, `name`, `weeks`, `days_per_week`, timestamps. Owner-only RLS. `workouts jsonb` comes with the builder.
+- `training_programs` table (v1 already owns `programs`): `id`, `user_id`, `name`, `weeks`, `days_per_week`, timestamps. Owner-only RLS. The builder's data lives in `plan jsonb`.
 - `weeks` and `days_per_week` are real columns so the API can reject an out-of-range week or day and roll the last day over to next week's Day 1.
-- `workouts` is JSON that only the builder reads, so its shape can change without migrations. The API only checks that it's valid, under a size cap, and that `schedule` has `weeks` rows of `days_per_week` entries.
+- `plan` is JSON that only the builder reads, so its shape can change without migrations. The API only checks that it's valid, under a size cap, and that `schedule` has `weeks` rows of `days_per_week` entries.
 - No active-program setting: suggestions follow the program on the last tagged visit, or the newest program if nothing is tagged.
 - `workout_sessions` has `program_id`, `program_week` and `program_day`. A tag needs all three, and the API checks week and day against the program. Deleting a program keeps the week and day on old visits.
 
@@ -138,7 +138,7 @@ Workout JSON shape:
 
 ### Flow
 
-- Builder at `/programs`: name, weeks, days per week, workouts with exercises from the exercise list, the progression table, and the schedule grid with a "repeat A/B" fill. Mark one program active.
+- `/programs`: describe a program and Claude writes it. `/programs/<id>` shows it read-only; ask Claude for changes, then save or discard them.
 - Check-in card: "Next: Week 2 · Day 2 — Heavy Bench & Posterior Chain", pre-filled and editable. "Next" is the slot after the last tagged visit.
 - Session page: show and edit the week and day, and list that day's workout.
 - History tiles: show "W2 · D2" on tagged visits.
@@ -146,5 +146,5 @@ Workout JSON shape:
 ### Steps
 
 - [x] Programs (name, weeks, days per week) at `/programs`, and visits tagged with a program week and day. Check-in suggests the next day.
-- [ ] Builder UI, with the 6-week A/B powerbuilding program as a starter template.
-- [ ] Hook it up: next-workout card, workout on the session page, pre-fill from `days_per_week`.
+- [x] Claude writes programs: describe one on `/programs`, then ask for changes on `/programs/<id>`. Changes stay unsaved until you save them. Claude only uses exercises from your list. Saved as `training_programs.plan`.
+- [x] Check-in shows the day's workout; the session page lists its exercises.

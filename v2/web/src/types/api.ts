@@ -4,6 +4,7 @@ export interface Me {
   id: string
   email: string
   weightUnit: WeightUnit
+  features: { programDrafting: boolean }
 }
 
 export type SessionStatus = 'active' | 'paused' | 'completed'
@@ -25,12 +26,46 @@ export interface WorkoutSession {
   createdAt: string
 }
 
+export interface PlanExercise {
+  exerciseId: string
+  prescription: string
+  mainLift: boolean
+}
+
+export interface PlanWorkout {
+  id: string
+  name: string
+  exercises: PlanExercise[]
+}
+
+export interface PlanWeek {
+  topSet: string
+  backOff: string
+  focus: string
+}
+
+export interface ProgramPlan {
+  notes: string
+  progression: PlanWeek[]
+  workouts: PlanWorkout[]
+  schedule: string[][]
+}
+
 export interface Program {
   id: string
   name: string
   weeks: number
   daysPerWeek: number
+  plan: Partial<ProgramPlan>
   createdAt: string
+}
+
+export interface ProgramDraft {
+  name: string
+  weeks: number
+  daysPerWeek: number
+  plan: ProgramPlan
+  summary: string
 }
 
 export interface LegacyCheckIn {

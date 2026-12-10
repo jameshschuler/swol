@@ -17,6 +17,7 @@ import { sessionQuery } from '#/lib/queries'
 import { elapsedSeconds, sessionTimes } from '#/lib/sessions'
 import { SessionNotes } from './SessionNotes'
 import { SessionProgramDay } from './SessionProgramDay'
+import { SessionWorkout } from './SessionWorkout'
 import { SessionStatusBadge } from './SessionStatusBadge'
 import { SessionTimer } from './SessionTimer'
 
@@ -55,6 +56,7 @@ export function SessionDetail({ sessionId }: { sessionId: string }) {
                   ) : (
                     <SessionTimer session={session} />
                   ))}
+                <SessionWorkout session={session} />
                 <SessionProgramDay
                   key={`program-${session.id}`}
                   session={session}

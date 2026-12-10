@@ -14,6 +14,7 @@ import (
 	"github.com/jamesschuler/swol/v2/api/internal/config"
 	"github.com/jamesschuler/swol/v2/api/internal/db"
 	"github.com/jamesschuler/swol/v2/api/internal/httpapi"
+	"github.com/jamesschuler/swol/v2/api/internal/programai"
 )
 
 func main() {
@@ -38,9 +39,14 @@ func run() error {
 	}
 	defer pool.Close()
 
+	var drafter httpapi.ProgramDrafter
+	if cfg.ProgramDrafting {
+		drafter = programai.New(cfg.AnthropicAPIKey)
+	}
+
 	server := &http.Server{
 		Addr:              ":" + cfg.Port,
-		Handler:           httpapi.NewHandler(db.New(pool), auth.NewSupabase(cfg.SupabaseURL, cfg.SupabasePublishableKey), cfg.AllowedOrigins),
+		Handler:           httpapi.NewHandler(db.New(pool), auth.NewSupabase(cfg.SupabaseURL, cfg.SupabasePublishableKey), drafter, cfg.AllowedOrigins),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 
