@@ -22,9 +22,10 @@ import { Route as AppAchievementsRouteImport } from './routes/_app.achievements'
 import { Route as AppDashboardRouteImport } from './routes/_app.dashboard'
 import { Route as AppGoalsRouteImport } from './routes/_app.goals'
 import { Route as AppMilestonesRouteImport } from './routes/_app.milestones'
-import { Route as AppProgramsRouteImport } from './routes/_app.programs'
 import { Route as AppExercisesIndexRouteImport } from './routes/_app.exercises.index'
 import { Route as AppExercisesExerciseIdRouteImport } from './routes/_app.exercises.$exerciseId'
+import { Route as AppProgramsIndexRouteImport } from './routes/_app.programs.index'
+import { Route as AppProgramsProgramIdRouteImport } from './routes/_app.programs.$programId'
 import { Route as AppSessionsIndexRouteImport } from './routes/_app.sessions.index'
 import { Route as AppSessionsSessionIdRouteImport } from './routes/_app.sessions.$sessionId'
 import { Route as AppSessionsStatsRouteImport } from './routes/_app.sessions.stats'
@@ -93,11 +94,6 @@ const AppMilestonesRoute = AppMilestonesRouteImport.update({
   path: '/milestones',
   getParentRoute: () => AppRoute,
 } as any)
-const AppProgramsRoute = AppProgramsRouteImport.update({
-  id: '/programs',
-  path: '/programs',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppExercisesIndexRoute = AppExercisesIndexRouteImport.update({
   id: '/exercises/',
   path: '/exercises/',
@@ -106,6 +102,16 @@ const AppExercisesIndexRoute = AppExercisesIndexRouteImport.update({
 const AppExercisesExerciseIdRoute = AppExercisesExerciseIdRouteImport.update({
   id: '/exercises/$exerciseId',
   path: '/exercises/$exerciseId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppProgramsIndexRoute = AppProgramsIndexRouteImport.update({
+  id: '/programs/',
+  path: '/programs/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppProgramsProgramIdRoute = AppProgramsProgramIdRouteImport.update({
+  id: '/programs/$programId',
+  path: '/programs/$programId',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSessionsIndexRoute = AppSessionsIndexRouteImport.update({
@@ -137,11 +143,12 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AppDashboardRoute
   '/goals': typeof AppGoalsRoute
   '/milestones': typeof AppMilestonesRoute
-  '/programs': typeof AppProgramsRoute
   '/exercises/$exerciseId': typeof AppExercisesExerciseIdRoute
+  '/programs/$programId': typeof AppProgramsProgramIdRoute
   '/sessions/$sessionId': typeof AppSessionsSessionIdRoute
   '/sessions/stats': typeof AppSessionsStatsRoute
   '/exercises/': typeof AppExercisesIndexRoute
+  '/programs/': typeof AppProgramsIndexRoute
   '/sessions/': typeof AppSessionsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -157,11 +164,12 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AppDashboardRoute
   '/goals': typeof AppGoalsRoute
   '/milestones': typeof AppMilestonesRoute
-  '/programs': typeof AppProgramsRoute
   '/exercises/$exerciseId': typeof AppExercisesExerciseIdRoute
+  '/programs/$programId': typeof AppProgramsProgramIdRoute
   '/sessions/$sessionId': typeof AppSessionsSessionIdRoute
   '/sessions/stats': typeof AppSessionsStatsRoute
   '/exercises': typeof AppExercisesIndexRoute
+  '/programs': typeof AppProgramsIndexRoute
   '/sessions': typeof AppSessionsIndexRoute
 }
 export interface FileRoutesById {
@@ -179,11 +187,12 @@ export interface FileRoutesById {
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/goals': typeof AppGoalsRoute
   '/_app/milestones': typeof AppMilestonesRoute
-  '/_app/programs': typeof AppProgramsRoute
   '/_app/exercises/$exerciseId': typeof AppExercisesExerciseIdRoute
+  '/_app/programs/$programId': typeof AppProgramsProgramIdRoute
   '/_app/sessions/$sessionId': typeof AppSessionsSessionIdRoute
   '/_app/sessions/stats': typeof AppSessionsStatsRoute
   '/_app/exercises/': typeof AppExercisesIndexRoute
+  '/_app/programs/': typeof AppProgramsIndexRoute
   '/_app/sessions/': typeof AppSessionsIndexRoute
 }
 export interface FileRouteTypes {
@@ -201,11 +210,12 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/goals'
     | '/milestones'
-    | '/programs'
     | '/exercises/$exerciseId'
+    | '/programs/$programId'
     | '/sessions/$sessionId'
     | '/sessions/stats'
     | '/exercises/'
+    | '/programs/'
     | '/sessions/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -221,11 +231,12 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/goals'
     | '/milestones'
-    | '/programs'
     | '/exercises/$exerciseId'
+    | '/programs/$programId'
     | '/sessions/$sessionId'
     | '/sessions/stats'
     | '/exercises'
+    | '/programs'
     | '/sessions'
   id:
     | '__root__'
@@ -242,11 +253,12 @@ export interface FileRouteTypes {
     | '/_app/dashboard'
     | '/_app/goals'
     | '/_app/milestones'
-    | '/_app/programs'
     | '/_app/exercises/$exerciseId'
+    | '/_app/programs/$programId'
     | '/_app/sessions/$sessionId'
     | '/_app/sessions/stats'
     | '/_app/exercises/'
+    | '/_app/programs/'
     | '/_app/sessions/'
   fileRoutesById: FileRoutesById
 }
@@ -354,13 +366,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMilestonesRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/programs': {
-      id: '/_app/programs'
-      path: '/programs'
-      fullPath: '/programs'
-      preLoaderRoute: typeof AppProgramsRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/exercises/': {
       id: '/_app/exercises/'
       path: '/exercises'
@@ -373,6 +378,20 @@ declare module '@tanstack/react-router' {
       path: '/exercises/$exerciseId'
       fullPath: '/exercises/$exerciseId'
       preLoaderRoute: typeof AppExercisesExerciseIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/programs/': {
+      id: '/_app/programs/'
+      path: '/programs'
+      fullPath: '/programs/'
+      preLoaderRoute: typeof AppProgramsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/programs/$programId': {
+      id: '/_app/programs/$programId'
+      path: '/programs/$programId'
+      fullPath: '/programs/$programId'
+      preLoaderRoute: typeof AppProgramsProgramIdRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/sessions/': {
@@ -405,11 +424,12 @@ interface AppRouteChildren {
   AppDashboardRoute: typeof AppDashboardRoute
   AppGoalsRoute: typeof AppGoalsRoute
   AppMilestonesRoute: typeof AppMilestonesRoute
-  AppProgramsRoute: typeof AppProgramsRoute
   AppExercisesExerciseIdRoute: typeof AppExercisesExerciseIdRoute
+  AppProgramsProgramIdRoute: typeof AppProgramsProgramIdRoute
   AppSessionsSessionIdRoute: typeof AppSessionsSessionIdRoute
   AppSessionsStatsRoute: typeof AppSessionsStatsRoute
   AppExercisesIndexRoute: typeof AppExercisesIndexRoute
+  AppProgramsIndexRoute: typeof AppProgramsIndexRoute
   AppSessionsIndexRoute: typeof AppSessionsIndexRoute
 }
 
@@ -419,11 +439,12 @@ const AppRouteChildren: AppRouteChildren = {
   AppDashboardRoute: AppDashboardRoute,
   AppGoalsRoute: AppGoalsRoute,
   AppMilestonesRoute: AppMilestonesRoute,
-  AppProgramsRoute: AppProgramsRoute,
   AppExercisesExerciseIdRoute: AppExercisesExerciseIdRoute,
+  AppProgramsProgramIdRoute: AppProgramsProgramIdRoute,
   AppSessionsSessionIdRoute: AppSessionsSessionIdRoute,
   AppSessionsStatsRoute: AppSessionsStatsRoute,
   AppExercisesIndexRoute: AppExercisesIndexRoute,
+  AppProgramsIndexRoute: AppProgramsIndexRoute,
   AppSessionsIndexRoute: AppSessionsIndexRoute,
 }
 

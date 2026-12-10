@@ -10,7 +10,8 @@ export function ProgramList() {
   if (programs.length === 0) {
     return (
       <p>
-        No programs yet. Create one to tag each visit with its week and day.
+        No programs yet. Describe one and Claude writes it, then tag each visit
+        with its week and day.
       </p>
     )
   }

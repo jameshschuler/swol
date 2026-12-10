@@ -4,7 +4,7 @@ A Go API and a TanStack Start single-page app on Supabase. You log gym visits (a
 
 ## Layout
 
-- `api/`: Go API (chi, pgx, sqlc). Supabase validates auth tokens through `auth-go`. Goose migrations are in `api/migrations`.
+- `api/`: Go API (chi, pgx, sqlc). Supabase validates auth tokens through `auth-go`. Goose migrations are in `api/migrations`. `internal/programai` asks Claude (Opus 5.5) to write and revise training programs.
 - `web/`: TanStack Start in SPA mode, with TanStack Query, neobrutalism components on Base UI, and Lucide icons.
 - `supabase/`: Supabase CLI config for running a local stack. Migrations don't live here (see Database below).
 - `TODO.md`: planned work.
@@ -21,7 +21,7 @@ npm install && npm --prefix web install
 npm run dev                    # api on :8080 (reloads with air), web on :3000
 ```
 
-The API also reads `PORT` (default `8080`) and `ALLOWED_ORIGINS`, a comma-separated list that defaults to `http://localhost:3000`.
+The API also reads `PORT` (default `8080`), `ALLOWED_ORIGINS` (a comma-separated list, default `http://localhost:3000`), `FEATURE_PROGRAM_DRAFTING` and `ANTHROPIC_API_KEY`. Set `FEATURE_PROGRAM_DRAFTING=true` to let Claude write and revise programs; it needs the key and the API won't start without it. With the flag off, programs are created by name, weeks and days per week.
 
 ## Checks
 

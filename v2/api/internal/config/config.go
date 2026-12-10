@@ -12,6 +12,8 @@ type Config struct {
 	SupabaseURL            string
 	SupabasePublishableKey string
 	AllowedOrigins         []string
+	AnthropicAPIKey        string
+	ProgramDrafting        bool
 }
 
 func Load() (Config, error) {
@@ -21,6 +23,8 @@ func Load() (Config, error) {
 		SupabaseURL:            os.Getenv("SUPABASE_URL"),
 		SupabasePublishableKey: os.Getenv("SUPABASE_PUBLISHABLE_KEY"),
 		AllowedOrigins:         strings.Split(getenv("ALLOWED_ORIGINS", "http://localhost:3000"), ","),
+		AnthropicAPIKey:        os.Getenv("ANTHROPIC_API_KEY"),
+		ProgramDrafting:        os.Getenv("FEATURE_PROGRAM_DRAFTING") == "true",
 	}
 
 	var missing []string
@@ -35,6 +39,9 @@ func Load() (Config, error) {
 	}
 	if len(missing) > 0 {
 		return Config{}, errors.New("missing required env: " + strings.Join(missing, ", "))
+	}
+	if cfg.ProgramDrafting && cfg.AnthropicAPIKey == "" {
+		return Config{}, errors.New("FEATURE_PROGRAM_DRAFTING needs ANTHROPIC_API_KEY")
 	}
 	return cfg, nil
 }
