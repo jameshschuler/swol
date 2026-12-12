@@ -6,6 +6,17 @@
 - [ ] Dashboard: move "Recent milestones" up, right under the current session card and above the week. Goals keep their own card below.
 - [ ] Add an exercise from the exercises page. Today the only way is "+ New exercise" inside the milestone or goal form, and the empty state says so. Put a "New exercise" button in the page header that opens `NewExerciseForm` in a `FormSheet`, and change the empty-state copy.
 
+- [ ] Move the SBD and weightlifting totals (`TotalsSection`) off the milestones page. Decide where they go: the stats page or their own page.
+
+## Repo settings
+
+- [ ] Repo description and website link. Both are empty.
+
+## Recaps
+
+- [ ] Monthly and yearly recap: visits, streaks, milestones and PRs, goals hit, and total changes for the period.
+- [ ] Maybe: an LLM-written summary of the recap or of any date range. Decide on the provider, what data gets sent, and the cost per summary before building it.
+
 ## Navigation
 
 The mobile header has three icon buttons (Exercises, Achievements, Account), and Stats is only reachable from the sessions page.
@@ -82,11 +93,11 @@ Tag each visit with the program week and day it covered (e.g. 11/23 was Week 2 Â
 
 ### Data
 
-- `programs` table: `id`, `user_id`, `name`, `weeks`, `days_per_week`, `workouts jsonb`, timestamps. Owner-only RLS.
+- `training_programs` table (v1 already owns `programs`): `id`, `user_id`, `name`, `weeks`, `days_per_week`, timestamps. Owner-only RLS. `workouts jsonb` comes with the builder.
 - `weeks` and `days_per_week` are real columns so the API can reject an out-of-range week or day and roll the last day over to next week's Day 1.
 - `workouts` is JSON that only the builder reads, so its shape can change without migrations. The API only checks that it's valid, under a size cap, and that `schedule` has `weeks` rows of `days_per_week` entries.
-- `user_settings.active_program_id` picks the program used for suggestions.
-- `workout_sessions` gets `program_id`, `program_week` and `program_day`. Week and day are set together or not at all.
+- No active-program setting: suggestions follow the program on the last tagged visit, or the newest program if nothing is tagged.
+- `workout_sessions` has `program_id`, `program_week` and `program_day`. A tag needs all three, and the API checks week and day against the program. Deleting a program keeps the week and day on old visits.
 
 Workout JSON shape:
 
@@ -134,7 +145,6 @@ Workout JSON shape:
 
 ### Steps
 
-- [ ] Week and day on visits, no program yet. Suggest the next day from past tags. (API started in a stash on `feature/check-in-program-day`.)
-- [ ] Programs API: table, CRUD, active program, `program_id` on sessions, week/day bounds check.
+- [x] Programs (name, weeks, days per week) at `/programs`, and visits tagged with a program week and day. Check-in suggests the next day.
 - [ ] Builder UI, with the 6-week A/B powerbuilding program as a starter template.
 - [ ] Hook it up: next-workout card, workout on the session page, pre-fill from `days_per_week`.

@@ -39,6 +39,9 @@ func (f *fakeQueries) StartSession(_ context.Context, userID uuid.UUID) (db.Work
 }
 
 func (f *fakeQueries) CheckIn(_ context.Context, arg db.CheckInParams) (db.WorkoutSession, error) {
+	if f.programDeleted {
+		return db.WorkoutSession{}, &pgconn.PgError{Code: "23503"}
+	}
 	loc, err := time.LoadLocation(arg.TimeZone)
 	if err != nil {
 		return db.WorkoutSession{}, &pgconn.PgError{Code: "22023"}
@@ -54,9 +57,21 @@ func (f *fakeQueries) CheckIn(_ context.Context, arg db.CheckInParams) (db.Worko
 			return db.WorkoutSession{}, pgx.ErrNoRows
 		}
 	}
-	session := db.WorkoutSession{ID: uuid.New(), UserID: arg.UserID, Kind: db.SessionKindCheckIn, Status: db.SessionStatusCompleted, StartedAt: arg.CheckedInAt, EndedAt: &arg.CheckedInAt}
+	session := db.WorkoutSession{ID: uuid.New(), UserID: arg.UserID, Kind: db.SessionKindCheckIn, Status: db.SessionStatusCompleted, StartedAt: arg.CheckedInAt, EndedAt: &arg.CheckedInAt, ProgramID: arg.ProgramID, ProgramWeek: arg.ProgramWeek, ProgramDay: arg.ProgramDay}
 	f.sessions = append(f.sessions, session)
 	return session, nil
+}
+
+func (f *fakeQueries) SetSessionProgramDay(_ context.Context, arg db.SetSessionProgramDayParams) (db.WorkoutSession, error) {
+	for i, session := range f.sessions {
+		if session.ID == arg.ID && session.UserID == arg.UserID {
+			f.sessions[i].ProgramID = arg.ProgramID
+			f.sessions[i].ProgramWeek = arg.ProgramWeek
+			f.sessions[i].ProgramDay = arg.ProgramDay
+			return f.sessions[i], nil
+		}
+	}
+	return db.WorkoutSession{}, pgx.ErrNoRows
 }
 
 func (f *fakeQueries) GetOpenSession(_ context.Context, userID uuid.UUID) (db.WorkoutSession, error) {
@@ -309,5 +324,92 @@ func TestDeleteSession(t *testing.T) {
 	}
 	if rec := request(t, h, http.MethodDelete, path, ""); rec.Code != http.StatusNotFound {
 		t.Fatalf("delete again: %d", rec.Code)
+	}
+}
+
+var testProgram = db.Program{ID: uuid.MustParse("22222222-2222-4222-8222-222222222222"), UserID: testUser.ID, Name: "Powerbuilding", Weeks: 6, DaysPerWeek: 3}
+
+func programTag(programID uuid.UUID, week, day string) string {
+	return `,"programId":"` + programID.String() + `","programWeek":` + week + `,"programDay":` + day
+}
+
+func TestCheckInProgramDay(t *testing.T) {
+	otherProgram := db.Program{ID: uuid.New(), UserID: uuid.New(), Name: "Theirs", Weeks: 6, DaysPerWeek: 3}
+	cases := []struct {
+		name, tag string
+		want      int
+	}{
+		{"tagged", programTag(testProgram.ID, "2", "3"), http.StatusCreated},
+		{"untagged", ``, http.StatusCreated},
+		{"last week and day", programTag(testProgram.ID, "6", "3"), http.StatusCreated},
+		{"week past the program", programTag(testProgram.ID, "7", "1"), http.StatusBadRequest},
+		{"day past the program", programTag(testProgram.ID, "1", "4"), http.StatusBadRequest},
+		{"week zero", programTag(testProgram.ID, "0", "1"), http.StatusBadRequest},
+		{"week and day without a program", `,"programWeek":2,"programDay":2`, http.StatusBadRequest},
+		{"program without a day", `,"programId":"` + testProgram.ID.String() + `","programWeek":2`, http.StatusBadRequest},
+		{"someone else's program", programTag(otherProgram.ID, "1", "1"), http.StatusBadRequest},
+		{"unknown program", programTag(uuid.New(), "1", "1"), http.StatusBadRequest},
+	}
+	t.Run("program deleted before the insert", func(t *testing.T) {
+		h := NewHandler(&fakeQueries{programs: []db.Program{testProgram}, programDeleted: true}, fakeAuth{allow: true}, nil)
+		rec := request(t, h, http.MethodPost, "/api/v1/sessions/check-in", `{"timeZone":"America/Chicago"`+programTag(testProgram.ID, "1", "1")+`}`)
+		if rec.Code != http.StatusBadRequest {
+			t.Errorf("%d %s", rec.Code, rec.Body)
+		}
+	})
+	for _, c := range cases {
+		h := NewHandler(&fakeQueries{programs: []db.Program{testProgram, otherProgram}}, fakeAuth{allow: true}, nil)
+		rec := request(t, h, http.MethodPost, "/api/v1/sessions/check-in", `{"timeZone":"America/Chicago"`+c.tag+`}`)
+		if rec.Code != c.want {
+			t.Errorf("%s: %d %s", c.name, rec.Code, rec.Body)
+			continue
+		}
+		if c.name != "tagged" {
+			continue
+		}
+		session := decode[db.WorkoutSession](t, rec.Body.String())
+		if session.ProgramID == nil || *session.ProgramID != testProgram.ID || *session.ProgramWeek != 2 || *session.ProgramDay != 3 {
+			t.Errorf("tagged: program %v week %v day %v", session.ProgramID, session.ProgramWeek, session.ProgramDay)
+		}
+	}
+}
+
+func TestSetSessionProgramDay(t *testing.T) {
+	week, day := int16(1), int16(3)
+	own := db.WorkoutSession{ID: uuid.New(), UserID: testUser.ID, Kind: db.SessionKindCheckIn, Status: db.SessionStatusCompleted, ProgramID: &testProgram.ID, ProgramWeek: &week, ProgramDay: &day}
+	other := db.WorkoutSession{ID: uuid.New(), UserID: uuid.New(), Kind: db.SessionKindCheckIn, Status: db.SessionStatusCompleted}
+	path := func(id uuid.UUID) string { return "/api/v1/sessions/" + id.String() + "/program-day" }
+	tag := `{` + programTag(testProgram.ID, "2", "2")[1:] + `}`
+
+	cases := []struct {
+		name, body string
+		id         uuid.UUID
+		want       int
+		wantWeek   *int16
+	}{
+		{"set", tag, own.ID, http.StatusOK, new(int16(2))},
+		{"clear", `{"programId":null,"programWeek":null,"programDay":null}`, own.ID, http.StatusOK, nil},
+		{"half set", `{"programId":"` + testProgram.ID.String() + `","programWeek":2,"programDay":null}`, own.ID, http.StatusBadRequest, nil},
+		{"out of range", `{` + programTag(testProgram.ID, "1", "5")[1:] + `}`, own.ID, http.StatusBadRequest, nil},
+		{"someone else's session", tag, other.ID, http.StatusNotFound, nil},
+		{"unknown session", tag, uuid.New(), http.StatusNotFound, nil},
+	}
+	for _, c := range cases {
+		h := NewHandler(&fakeQueries{sessions: []db.WorkoutSession{own, other}, programs: []db.Program{testProgram}}, fakeAuth{allow: true}, nil)
+		rec := request(t, h, http.MethodPost, path(c.id), c.body)
+		if rec.Code != c.want {
+			t.Errorf("%s: %d %s", c.name, rec.Code, rec.Body)
+			continue
+		}
+		if c.want != http.StatusOK {
+			continue
+		}
+		saved := decode[db.WorkoutSession](t, rec.Body.String())
+		if (saved.ProgramWeek == nil) != (c.wantWeek == nil) || (c.wantWeek != nil && *saved.ProgramWeek != *c.wantWeek) {
+			t.Errorf("%s: week = %v", c.name, saved.ProgramWeek)
+		}
+		if (saved.ProgramID == nil) != (c.wantWeek == nil) {
+			t.Errorf("%s: program = %v", c.name, saved.ProgramID)
+		}
 	}
 }

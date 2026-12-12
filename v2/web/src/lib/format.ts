@@ -1,3 +1,5 @@
+import type { WeekAndDay } from './program-days'
+
 const pad = (value: number) => String(value).padStart(2, '0')
 
 export function formatClock(seconds: number): string {
@@ -62,6 +64,14 @@ export function formatShortWeekday(date: Date): string {
 
 export function formatHours(seconds: number): string {
   return `${Number((seconds / 3600).toFixed(1))} h`
+}
+
+export function formatProgramDay({ week, day }: WeekAndDay): string {
+  return `Week ${week} · Day ${day}`
+}
+
+export function formatShortProgramDay({ week, day }: WeekAndDay): string {
+  return `W${week} · D${day}`
 }
 
 export function formatList(items: string[]): string {

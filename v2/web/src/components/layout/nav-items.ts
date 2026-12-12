@@ -1,4 +1,5 @@
 import {
+  ClipboardList,
   Dumbbell,
   Flag,
   History,
@@ -15,6 +16,7 @@ export interface NavItem {
     | '/sessions'
     | '/milestones'
     | '/goals'
+    | '/programs'
     | '/exercises'
     | '/achievements'
     | '/account'
@@ -30,6 +32,7 @@ export const navItems: NavItem[] = [
 ]
 
 export const utilityItems: NavItem[] = [
+  { to: '/programs', label: 'Programs', icon: ClipboardList },
   { to: '/exercises', label: 'Exercises', icon: Dumbbell },
   { to: '/achievements', label: 'Achievements', icon: Medal },
   { to: '/account', label: 'Account', icon: UserRound },

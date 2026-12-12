@@ -6,6 +6,7 @@ import type {
   LegacyCheckIn,
   Me,
   Milestone,
+  Program,
   WorkoutSession,
 } from '#/types/api'
 
@@ -29,6 +30,11 @@ export const sessionQuery = (id: string) =>
     queryKey: ['sessions', id],
     queryFn: () => api<WorkoutSession>(`/sessions/${id}`),
   })
+
+export const programsQuery = queryOptions({
+  queryKey: ['programs'],
+  queryFn: () => api<Program[]>('/programs'),
+})
 
 export const legacyCheckInsQuery = queryOptions({
   queryKey: ['legacy-check-ins'],

@@ -13,32 +13,43 @@ import (
 )
 
 const checkIn = `-- name: CheckIn :one
-insert into swol.workout_sessions (user_id, kind, status, started_at, ended_at)
-select $1::uuid, 'check_in'::swol.session_kind, 'completed'::swol.session_status, $2::timestamptz, $2::timestamptz
+insert into swol.workout_sessions (user_id, kind, status, started_at, ended_at, program_id, program_week, program_day)
+select $1::uuid, 'check_in'::swol.session_kind, 'completed'::swol.session_status, $2::timestamptz, $2::timestamptz,
+  $3::uuid, $4::smallint, $5::smallint
 where not exists (
   select 1 from swol.workout_sessions s
   where s.user_id = $1::uuid
     and s.status = 'completed'
-    and (s.started_at at time zone $3::text)::date
-      = ($2::timestamptz at time zone $3::text)::date
+    and (s.started_at at time zone $6::text)::date
+      = ($2::timestamptz at time zone $6::text)::date
 )
 and not exists (
   select 1 from swol.gym_checkin g
   where g.user_id = $1::uuid
-    and (g.checkin_date at time zone $3::text)::date
-      = ($2::timestamptz at time zone $3::text)::date
+    and (g.checkin_date at time zone $6::text)::date
+      = ($2::timestamptz at time zone $6::text)::date
 )
-returning id, user_id, status, started_at, paused_at, paused_seconds, ended_at, created_at, updated_at, notes, kind
+returning id, user_id, status, started_at, paused_at, paused_seconds, ended_at, created_at, updated_at, notes, kind, program_week, program_day, program_id
 `
 
 type CheckInParams struct {
-	UserID      uuid.UUID `json:"userId"`
-	CheckedInAt time.Time `json:"checkedInAt"`
-	TimeZone    string    `json:"timeZone"`
+	UserID      uuid.UUID  `json:"userId"`
+	CheckedInAt time.Time  `json:"checkedInAt"`
+	ProgramID   *uuid.UUID `json:"programId"`
+	ProgramWeek *int16     `json:"programWeek"`
+	ProgramDay  *int16     `json:"programDay"`
+	TimeZone    string     `json:"timeZone"`
 }
 
 func (q *Queries) CheckIn(ctx context.Context, arg CheckInParams) (WorkoutSession, error) {
-	row := q.db.QueryRow(ctx, checkIn, arg.UserID, arg.CheckedInAt, arg.TimeZone)
+	row := q.db.QueryRow(ctx, checkIn,
+		arg.UserID,
+		arg.CheckedInAt,
+		arg.ProgramID,
+		arg.ProgramWeek,
+		arg.ProgramDay,
+		arg.TimeZone,
+	)
 	var i WorkoutSession
 	err := row.Scan(
 		&i.ID,
@@ -52,6 +63,9 @@ func (q *Queries) CheckIn(ctx context.Context, arg CheckInParams) (WorkoutSessio
 		&i.UpdatedAt,
 		&i.Notes,
 		&i.Kind,
+		&i.ProgramWeek,
+		&i.ProgramDay,
+		&i.ProgramID,
 	)
 	return i, err
 }
@@ -82,7 +96,7 @@ set status = 'completed',
   ended_at = now(),
   updated_at = now()
 where id = $1 and user_id = $2 and status <> 'completed'
-returning id, user_id, status, started_at, paused_at, paused_seconds, ended_at, created_at, updated_at, notes, kind
+returning id, user_id, status, started_at, paused_at, paused_seconds, ended_at, created_at, updated_at, notes, kind, program_week, program_day, program_id
 `
 
 type EndSessionParams struct {
@@ -105,12 +119,15 @@ func (q *Queries) EndSession(ctx context.Context, arg EndSessionParams) (Workout
 		&i.UpdatedAt,
 		&i.Notes,
 		&i.Kind,
+		&i.ProgramWeek,
+		&i.ProgramDay,
+		&i.ProgramID,
 	)
 	return i, err
 }
 
 const getOpenSession = `-- name: GetOpenSession :one
-select id, user_id, status, started_at, paused_at, paused_seconds, ended_at, created_at, updated_at, notes, kind from swol.workout_sessions
+select id, user_id, status, started_at, paused_at, paused_seconds, ended_at, created_at, updated_at, notes, kind, program_week, program_day, program_id from swol.workout_sessions
 where user_id = $1 and status <> 'completed'
 `
 
@@ -129,12 +146,15 @@ func (q *Queries) GetOpenSession(ctx context.Context, userID uuid.UUID) (Workout
 		&i.UpdatedAt,
 		&i.Notes,
 		&i.Kind,
+		&i.ProgramWeek,
+		&i.ProgramDay,
+		&i.ProgramID,
 	)
 	return i, err
 }
 
 const getSession = `-- name: GetSession :one
-select id, user_id, status, started_at, paused_at, paused_seconds, ended_at, created_at, updated_at, notes, kind from swol.workout_sessions
+select id, user_id, status, started_at, paused_at, paused_seconds, ended_at, created_at, updated_at, notes, kind, program_week, program_day, program_id from swol.workout_sessions
 where id = $1 and user_id = $2
 `
 
@@ -158,12 +178,15 @@ func (q *Queries) GetSession(ctx context.Context, arg GetSessionParams) (Workout
 		&i.UpdatedAt,
 		&i.Notes,
 		&i.Kind,
+		&i.ProgramWeek,
+		&i.ProgramDay,
+		&i.ProgramID,
 	)
 	return i, err
 }
 
 const listSessions = `-- name: ListSessions :many
-select id, user_id, status, started_at, paused_at, paused_seconds, ended_at, created_at, updated_at, notes, kind from swol.workout_sessions
+select id, user_id, status, started_at, paused_at, paused_seconds, ended_at, created_at, updated_at, notes, kind, program_week, program_day, program_id from swol.workout_sessions
 where user_id = $1
 order by started_at desc
 `
@@ -189,6 +212,9 @@ func (q *Queries) ListSessions(ctx context.Context, userID uuid.UUID) ([]Workout
 			&i.UpdatedAt,
 			&i.Notes,
 			&i.Kind,
+			&i.ProgramWeek,
+			&i.ProgramDay,
+			&i.ProgramID,
 		); err != nil {
 			return nil, err
 		}
@@ -204,7 +230,7 @@ const pauseSession = `-- name: PauseSession :one
 update swol.workout_sessions
 set status = 'paused', paused_at = now(), updated_at = now()
 where id = $1 and user_id = $2 and status = 'active'
-returning id, user_id, status, started_at, paused_at, paused_seconds, ended_at, created_at, updated_at, notes, kind
+returning id, user_id, status, started_at, paused_at, paused_seconds, ended_at, created_at, updated_at, notes, kind, program_week, program_day, program_id
 `
 
 type PauseSessionParams struct {
@@ -227,6 +253,9 @@ func (q *Queries) PauseSession(ctx context.Context, arg PauseSessionParams) (Wor
 		&i.UpdatedAt,
 		&i.Notes,
 		&i.Kind,
+		&i.ProgramWeek,
+		&i.ProgramDay,
+		&i.ProgramID,
 	)
 	return i, err
 }
@@ -238,7 +267,7 @@ set status = 'active',
   paused_at = null,
   updated_at = now()
 where id = $1 and user_id = $2 and status = 'paused'
-returning id, user_id, status, started_at, paused_at, paused_seconds, ended_at, created_at, updated_at, notes, kind
+returning id, user_id, status, started_at, paused_at, paused_seconds, ended_at, created_at, updated_at, notes, kind, program_week, program_day, program_id
 `
 
 type ResumeSessionParams struct {
@@ -261,6 +290,55 @@ func (q *Queries) ResumeSession(ctx context.Context, arg ResumeSessionParams) (W
 		&i.UpdatedAt,
 		&i.Notes,
 		&i.Kind,
+		&i.ProgramWeek,
+		&i.ProgramDay,
+		&i.ProgramID,
+	)
+	return i, err
+}
+
+const setSessionProgramDay = `-- name: SetSessionProgramDay :one
+update swol.workout_sessions
+set program_id = $1::uuid,
+  program_week = $2::smallint,
+  program_day = $3::smallint,
+  updated_at = now()
+where id = $4 and user_id = $5
+returning id, user_id, status, started_at, paused_at, paused_seconds, ended_at, created_at, updated_at, notes, kind, program_week, program_day, program_id
+`
+
+type SetSessionProgramDayParams struct {
+	ProgramID   *uuid.UUID `json:"programId"`
+	ProgramWeek *int16     `json:"programWeek"`
+	ProgramDay  *int16     `json:"programDay"`
+	ID          uuid.UUID  `json:"id"`
+	UserID      uuid.UUID  `json:"userId"`
+}
+
+func (q *Queries) SetSessionProgramDay(ctx context.Context, arg SetSessionProgramDayParams) (WorkoutSession, error) {
+	row := q.db.QueryRow(ctx, setSessionProgramDay,
+		arg.ProgramID,
+		arg.ProgramWeek,
+		arg.ProgramDay,
+		arg.ID,
+		arg.UserID,
+	)
+	var i WorkoutSession
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Status,
+		&i.StartedAt,
+		&i.PausedAt,
+		&i.PausedSeconds,
+		&i.EndedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Notes,
+		&i.Kind,
+		&i.ProgramWeek,
+		&i.ProgramDay,
+		&i.ProgramID,
 	)
 	return i, err
 }
@@ -268,7 +346,7 @@ func (q *Queries) ResumeSession(ctx context.Context, arg ResumeSessionParams) (W
 const startSession = `-- name: StartSession :one
 insert into swol.workout_sessions (user_id)
 values ($1)
-returning id, user_id, status, started_at, paused_at, paused_seconds, ended_at, created_at, updated_at, notes, kind
+returning id, user_id, status, started_at, paused_at, paused_seconds, ended_at, created_at, updated_at, notes, kind, program_week, program_day, program_id
 `
 
 func (q *Queries) StartSession(ctx context.Context, userID uuid.UUID) (WorkoutSession, error) {
@@ -286,6 +364,9 @@ func (q *Queries) StartSession(ctx context.Context, userID uuid.UUID) (WorkoutSe
 		&i.UpdatedAt,
 		&i.Notes,
 		&i.Kind,
+		&i.ProgramWeek,
+		&i.ProgramDay,
+		&i.ProgramID,
 	)
 	return i, err
 }
@@ -294,7 +375,7 @@ const updateSessionNotes = `-- name: UpdateSessionNotes :one
 update swol.workout_sessions
 set notes = $3, updated_at = now()
 where id = $1 and user_id = $2
-returning id, user_id, status, started_at, paused_at, paused_seconds, ended_at, created_at, updated_at, notes, kind
+returning id, user_id, status, started_at, paused_at, paused_seconds, ended_at, created_at, updated_at, notes, kind, program_week, program_day, program_id
 `
 
 type UpdateSessionNotesParams struct {
@@ -318,6 +399,9 @@ func (q *Queries) UpdateSessionNotes(ctx context.Context, arg UpdateSessionNotes
 		&i.UpdatedAt,
 		&i.Notes,
 		&i.Kind,
+		&i.ProgramWeek,
+		&i.ProgramDay,
+		&i.ProgramID,
 	)
 	return i, err
 }

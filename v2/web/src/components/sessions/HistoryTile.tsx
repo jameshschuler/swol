@@ -1,6 +1,13 @@
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
-import { formatDate, formatShortWeekday, formatTime } from '#/lib/format'
+import {
+  formatDate,
+  formatProgramDay,
+  formatShortProgramDay,
+  formatShortWeekday,
+  formatTime,
+} from '#/lib/format'
+import type { WeekAndDay } from '#/lib/program-days'
 
 const tileClass =
   'flex aspect-square flex-col rounded-base border-2 border-border bg-secondary-background p-2'
@@ -8,14 +15,22 @@ const tileClass =
 export function HistoryTile({
   at,
   detail,
+  programDay,
   sessionId,
 }: {
   at: string
   detail: string
+  programDay?: WeekAndDay | null
   sessionId?: string
 }) {
   const date = new Date(at)
-  const label = `${formatDate(at)} at ${formatTime(at)}, ${detail}`
+  const label = [
+    `${formatDate(at)} at ${formatTime(at)}`,
+    programDay && formatProgramDay(programDay),
+    detail,
+  ]
+    .filter(Boolean)
+    .join(', ')
   const content: ReactNode = (
     <>
       <span className="sr-only">{label}</span>
@@ -27,9 +42,12 @@ export function HistoryTile({
       </span>
       <span
         aria-hidden
-        className="mt-auto text-[11px] leading-tight font-heading tabular-nums"
+        className="mt-auto flex flex-col text-[11px] leading-tight font-heading tabular-nums"
       >
-        {detail}
+        {programDay && (
+          <span className="truncate">{formatShortProgramDay(programDay)}</span>
+        )}
+        <span className="truncate">{detail}</span>
       </span>
     </>
   )

@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"time"
@@ -14,7 +15,10 @@ import (
 	"github.com/jamesschuler/swol/v2/api/internal/db"
 )
 
-var errSessionNotFound = notFound("session not found")
+var (
+	errSessionNotFound = notFound("session not found")
+	errUnknownProgram  = badRequest("unknown program")
+)
 
 type sessionTransition func(ctx context.Context, id, userID uuid.UUID) (db.WorkoutSession, error)
 
@@ -43,10 +47,40 @@ func (s *Server) startSession(w http.ResponseWriter, r *http.Request) error {
 
 const invalidTimeZone = "timeZone must be an IANA time zone like America/Chicago"
 
+type programDay struct {
+	ProgramID *uuid.UUID `json:"programId"`
+	Week      *int16     `json:"programWeek"`
+	Day       *int16     `json:"programDay"`
+}
+
+func (s *Server) validateProgramDay(ctx context.Context, userID uuid.UUID, p programDay) error {
+	if p.ProgramID == nil {
+		if p.Week != nil || p.Day != nil {
+			return badRequest("programWeek and programDay need a programId")
+		}
+		return nil
+	}
+	if p.Week == nil || p.Day == nil {
+		return badRequest("programWeek and programDay must be set with programId")
+	}
+	program, err := s.queries.GetProgram(ctx, db.GetProgramParams{ID: *p.ProgramID, UserID: userID})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return errUnknownProgram
+	}
+	if err != nil {
+		return err
+	}
+	if *p.Week < 1 || *p.Week > program.Weeks || *p.Day < 1 || *p.Day > program.DaysPerWeek {
+		return badRequest(fmt.Sprintf("%s runs %d weeks of %d days", program.Name, program.Weeks, program.DaysPerWeek))
+	}
+	return nil
+}
+
 func (s *Server) checkIn(w http.ResponseWriter, r *http.Request) error {
 	var body struct {
 		CheckedInAt *time.Time `json:"checkedInAt"`
 		TimeZone    string     `json:"timeZone"`
+		programDay
 	}
 	if err := decodeJSON(r, &body); err != nil {
 		return err
@@ -63,9 +97,15 @@ func (s *Server) checkIn(w http.ResponseWriter, r *http.Request) error {
 	}
 
 	user := auth.FromContext(r.Context())
-	session, err := s.queries.CheckIn(r.Context(), db.CheckInParams{UserID: user.ID, CheckedInAt: checkedInAt, TimeZone: body.TimeZone})
+	if err := s.validateProgramDay(r.Context(), user.ID, body.programDay); err != nil {
+		return err
+	}
+	session, err := s.queries.CheckIn(r.Context(), db.CheckInParams{UserID: user.ID, CheckedInAt: checkedInAt, TimeZone: body.TimeZone, ProgramID: body.ProgramID, ProgramWeek: body.Week, ProgramDay: body.Day})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return conflict("you already logged a visit on this day")
+	}
+	if isForeignKeyViolation(err) {
+		return errUnknownProgram
 	}
 	if isInvalidParameter(err) {
 		return badRequest(invalidTimeZone)
@@ -187,6 +227,34 @@ func (s *Server) updateSessionNotes(w http.ResponseWriter, r *http.Request) erro
 	session, err := s.queries.UpdateSessionNotes(r.Context(), db.UpdateSessionNotesParams{ID: id, UserID: user.ID, Notes: nilIfEmpty(text)})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return errSessionNotFound
+	}
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, session)
+	return nil
+}
+
+func (s *Server) setSessionProgramDay(w http.ResponseWriter, r *http.Request) error {
+	id, err := pathID(r, "id")
+	if err != nil {
+		return err
+	}
+	var body programDay
+	if err := decodeJSON(r, &body); err != nil {
+		return err
+	}
+
+	user := auth.FromContext(r.Context())
+	if err := s.validateProgramDay(r.Context(), user.ID, body); err != nil {
+		return err
+	}
+	session, err := s.queries.SetSessionProgramDay(r.Context(), db.SetSessionProgramDayParams{ID: id, UserID: user.ID, ProgramID: body.ProgramID, ProgramWeek: body.Week, ProgramDay: body.Day})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return errSessionNotFound
+	}
+	if isForeignKeyViolation(err) {
+		return errUnknownProgram
 	}
 	if err != nil {
 		return err
