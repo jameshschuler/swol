@@ -146,7 +146,7 @@ func programJSON(name string, weeks, daysPerWeek int) string {
 	return fmt.Sprintf(`{"name":%s,"weeks":%d,"daysPerWeek":%d,"plan":{"workouts":[],"schedule":%s}}`, name, weeks, daysPerWeek, emptySchedule(max(weeks, 0), max(daysPerWeek, 0)))
 }
 
-func TestValidatePlan(t *testing.T) {
+func TestParsePlan(t *testing.T) {
 	workouts := `"workouts":[{"id":"a","name":"Heavy Bench","exercises":[{"exerciseId":"e1","prescription":"1 × RM","mainLift":true}]},{"id":"b","name":"Squat","exercises":[]}]`
 	cases := []struct {
 		name, plan string
@@ -166,9 +166,13 @@ func TestValidatePlan(t *testing.T) {
 		{"exercise without an id", `{"workouts":[{"id":"a","name":"A","exercises":[{"prescription":"3 × 8"}]}],"schedule":[["",""],["",""]]}`, false},
 		{"blank workout id", `{"workouts":[{"id":""}],"schedule":[["",""],["",""]]}`, false},
 		{"too large", `{"notes":"` + strings.Repeat("x", maxPlanBytes) + `","schedule":[["",""],["",""]]}`, false},
+		{"ampersands stay one byte each", `{"notes":"` + strings.Repeat("&", maxPlanBytes/2) + `","schedule":[["",""],["",""]]}`, true},
+		{"unknown key", `{"schedule":[["",""],["",""]],"active":true}`, false},
+		{"progression for every week", `{"progression":[{"topSet":"10RM","backOff":"","focus":""},{"topSet":"8RM","backOff":"","focus":""}],"schedule":[["",""],["",""]]}`, true},
+		{"progression for too few weeks", `{"progression":[{"topSet":"10RM","backOff":"","focus":""}],"schedule":[["",""],["",""]]}`, false},
 	}
 	for _, c := range cases {
-		err := validatePlan(json.RawMessage(c.plan), 2, 2)
+		_, err := parsePlan(json.RawMessage(c.plan), 2, 2)
 		if (err == nil) != c.wantOK {
 			t.Errorf("%s: err = %v", c.name, err)
 		}
@@ -176,15 +180,11 @@ func TestValidatePlan(t *testing.T) {
 }
 
 func TestFitPlan(t *testing.T) {
-	raw := json.RawMessage(`{"workouts":[{"id":"a","name":"A","exercises":[]}],"progression":[{"topSet":"10RM"}],"schedule":[["a","gone","a"]]}`)
-	fitted, err := fitPlan(raw, 2, 2)
+	raw, err := decodePlan(json.RawMessage(`{"workouts":[{"id":"a","name":"A","exercises":[]}],"progression":[{"topSet":"10RM"}],"schedule":[["a","gone","a"]]}`))
 	if err != nil {
 		t.Fatal(err)
 	}
-	var plan programPlan
-	if err := json.Unmarshal(fitted, &plan); err != nil {
-		t.Fatal(err)
-	}
+	plan := fitPlan(raw, 2, 2)
 	want := [][]string{{"a", ""}, {"", ""}}
 	if fmt.Sprint(plan.Schedule) != fmt.Sprint(want) {
 		t.Errorf("schedule = %v, want %v", plan.Schedule, want)
@@ -192,10 +192,24 @@ func TestFitPlan(t *testing.T) {
 	if len(plan.Progression) != 2 || plan.Progression[0].TopSet != "10RM" {
 		t.Errorf("progression = %+v", plan.Progression)
 	}
-	if err := validatePlan(fitted, 2, 2); err != nil {
+	if _, err := encodePlan(plan, 2, 2); err != nil {
 		t.Errorf("fitted plan fails validation: %v", err)
 	}
-	if empty, _ := fitPlan(json.RawMessage(`{}`), 1, 1); !strings.Contains(string(empty), `"workouts":[]`) {
+	if empty, _ := encodePlan(fitPlan(programPlan{}, 1, 1), 1, 1); !strings.Contains(string(empty), `"workouts":[]`) {
 		t.Errorf("empty plan = %s", empty)
+	}
+}
+
+func TestSavedPlanUsesCanonicalKeys(t *testing.T) {
+	h := NewHandler(&fakeQueries{}, fakeAuth{allow: true}, nil, nil)
+	body := `{"name":"PPL","weeks":1,"daysPerWeek":1,"plan":{"Workouts":[{"ID":"a","Name":"Push","Exercises":[]}],"SCHEDULE":[["a"]]}}`
+	rec := request(t, h, http.MethodPost, "/api/v1/programs", body)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("%d %s", rec.Code, rec.Body)
+	}
+	plan := string(decode[db.Program](t, rec.Body.String()).Plan)
+	want := `{"notes":"","progression":[{"topSet":"","backOff":"","focus":""}],"workouts":[{"id":"a","name":"Push","exercises":[]}],"schedule":[["a"]]}`
+	if plan != want {
+		t.Errorf("saved plan = %s, want %s", plan, want)
 	}
 }

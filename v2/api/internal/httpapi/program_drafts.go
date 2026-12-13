@@ -87,10 +87,10 @@ func fittedDraft(draft programai.Draft) (programBody, error) {
 	if err := validateProgramSize(&program); err != nil {
 		return program, err
 	}
-	plan, err := fitPlan(draft.Plan, program.Weeks, program.DaysPerWeek)
+	plan, err := decodePlan(draft.Plan)
 	if err != nil {
 		return program, err
 	}
-	program.Plan = plan
-	return program, validatePlan(plan, program.Weeks, program.DaysPerWeek)
+	program.Plan, err = encodePlan(fitPlan(plan, program.Weeks, program.DaysPerWeek), program.Weeks, program.DaysPerWeek)
+	return program, err
 }

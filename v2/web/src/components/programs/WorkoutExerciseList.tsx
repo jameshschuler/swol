@@ -15,10 +15,12 @@ export function WorkoutExerciseList({
   return (
     <ul className="flex flex-col gap-1">
       {exercises.map((exercise, index) => (
-        <li key={index} className="flex min-w-0 items-center gap-2 text-sm">
-          <span className="truncate">{nameOf(exercise.exerciseId)}</span>
-          {exercise.mainLift && <Badge>Main</Badge>}
-          <span className="ml-auto whitespace-nowrap tabular-nums">
+        <li key={index} className="flex min-w-0 items-start gap-2 text-sm">
+          <span className="flex min-w-0 flex-1 items-center gap-2">
+            <span className="truncate">{nameOf(exercise.exerciseId)}</span>
+            {exercise.mainLift && <Badge className="shrink-0">Main</Badge>}
+          </span>
+          <span className="max-w-[60%] min-w-0 text-right break-words tabular-nums">
             {exercise.prescription}
           </span>
         </li>

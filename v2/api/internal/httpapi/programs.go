@@ -37,7 +37,12 @@ func validateProgram(program *programBody) error {
 	if err := validateProgramSize(program); err != nil {
 		return err
 	}
-	return validatePlan(program.Plan, program.Weeks, program.DaysPerWeek)
+	plan, err := parsePlan(program.Plan, program.Weeks, program.DaysPerWeek)
+	if err != nil {
+		return err
+	}
+	program.Plan = plan
+	return nil
 }
 
 func validateProgramSize(program *programBody) error {

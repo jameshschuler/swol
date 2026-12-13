@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"bytes"
 	"encoding/json"
 )
 
@@ -31,14 +32,47 @@ type programPlan struct {
 	Schedule    [][]string    `json:"schedule"`
 }
 
-func validatePlan(raw json.RawMessage, weeks, daysPerWeek int16) error {
-	if len(raw) > maxPlanBytes {
-		return badRequest("plan is too large")
+func parsePlan(raw json.RawMessage, weeks, daysPerWeek int16) (json.RawMessage, error) {
+	plan, err := decodePlan(raw)
+	if err != nil {
+		return nil, err
 	}
+	return encodePlan(plan, weeks, daysPerWeek)
+}
+
+func decodePlan(raw json.RawMessage) (programPlan, error) {
 	var plan programPlan
-	if err := json.Unmarshal(raw, &plan); err != nil {
-		return badRequest("plan must be a JSON object")
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&plan); err != nil {
+		return plan, badRequest("plan must be a JSON object with notes, progression, workouts and schedule")
 	}
+	return plan, nil
+}
+
+func encodePlan(plan programPlan, weeks, daysPerWeek int16) (json.RawMessage, error) {
+	if plan.Workouts == nil {
+		plan.Workouts = []planWorkout{}
+	}
+	if len(plan.Progression) == 0 {
+		plan.Progression = make([]planWeek, weeks)
+	}
+	if err := checkPlan(plan, weeks, daysPerWeek); err != nil {
+		return nil, err
+	}
+	var out bytes.Buffer
+	encoder := json.NewEncoder(&out)
+	encoder.SetEscapeHTML(false)
+	if err := encoder.Encode(plan); err != nil {
+		return nil, err
+	}
+	if out.Len() > maxPlanBytes {
+		return nil, badRequest("plan is too large")
+	}
+	return bytes.TrimSpace(out.Bytes()), nil
+}
+
+func checkPlan(plan programPlan, weeks, daysPerWeek int16) error {
 	workoutIDs := map[string]bool{"": true}
 	for _, workout := range plan.Workouts {
 		if workout.ID == "" || workoutIDs[workout.ID] {
@@ -53,6 +87,9 @@ func validatePlan(raw json.RawMessage, weeks, daysPerWeek int16) error {
 			}
 		}
 		workoutIDs[workout.ID] = true
+	}
+	if len(plan.Progression) != int(weeks) {
+		return badRequest("progression needs one row per week")
 	}
 	if len(plan.Schedule) != int(weeks) {
 		return badRequest("schedule needs one row per week")
@@ -70,14 +107,7 @@ func validatePlan(raw json.RawMessage, weeks, daysPerWeek int16) error {
 	return nil
 }
 
-func fitPlan(raw json.RawMessage, weeks, daysPerWeek int16) (json.RawMessage, error) {
-	var plan programPlan
-	if err := json.Unmarshal(raw, &plan); err != nil {
-		return nil, err
-	}
-	if plan.Workouts == nil {
-		plan.Workouts = []planWorkout{}
-	}
+func fitPlan(plan programPlan, weeks, daysPerWeek int16) programPlan {
 	workoutIDs := map[string]bool{}
 	for _, workout := range plan.Workouts {
 		workoutIDs[workout.ID] = true
@@ -93,7 +123,7 @@ func fitPlan(raw json.RawMessage, weeks, daysPerWeek int16) (json.RawMessage, er
 		}
 		plan.Schedule[week] = row
 	}
-	return json.Marshal(plan)
+	return plan
 }
 
 func resized[T any](items []T, length int) []T {
