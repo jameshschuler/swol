@@ -68,7 +68,7 @@ func (c *Client) Draft(ctx context.Context, req Request) (Draft, error) {
 			anthropic.NewBetaUserMessage(anthropic.NewBetaTextBlock(prompt)),
 		},
 	})
-	defer stream.Close()
+	defer func() { _ = stream.Close() }()
 	message := anthropic.BetaMessage{}
 	for stream.Next() {
 		if err := message.Accumulate(stream.Current()); err != nil {
