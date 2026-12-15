@@ -1,4 +1,5 @@
 import {
+  ChartColumn,
   ClipboardList,
   Dumbbell,
   Flag,
@@ -18,6 +19,7 @@ export interface NavItem {
     | '/goals'
     | '/programs'
     | '/exercises'
+    | '/sessions/stats'
     | '/achievements'
     | '/account'
   label: string
@@ -31,9 +33,16 @@ export const navItems: NavItem[] = [
   { to: '/goals', label: 'Goals', icon: Flag },
 ]
 
-export const utilityItems: NavItem[] = [
-  { to: '/programs', label: 'Programs', icon: ClipboardList },
-  { to: '/exercises', label: 'Exercises', icon: Dumbbell },
-  { to: '/achievements', label: 'Achievements', icon: Medal },
-  { to: '/account', label: 'Account', icon: UserRound },
+export const utilityGroups: NavItem[][] = [
+  [
+    { to: '/programs', label: 'Programs', icon: ClipboardList },
+    { to: '/exercises', label: 'Exercises', icon: Dumbbell },
+  ],
+  [
+    { to: '/sessions/stats', label: 'Stats', icon: ChartColumn },
+    { to: '/achievements', label: 'Achievements', icon: Medal },
+  ],
+  [{ to: '/account', label: 'Account', icon: UserRound }],
 ]
+
+export const utilityItems: NavItem[] = utilityGroups.flat()
