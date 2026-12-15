@@ -26,8 +26,8 @@ export function ExerciseList() {
         <h2 className="font-heading text-xl">Yours</h2>
         {own.length === 0 ? (
           <p>
-            No exercises of your own yet. Add one with "+ New exercise" when you
-            log a milestone or set a goal.
+            No exercises of your own yet. Add one with the New exercise button
+            above, or from the milestone and goal forms.
           </p>
         ) : (
           <ul className="flex flex-col gap-3">
