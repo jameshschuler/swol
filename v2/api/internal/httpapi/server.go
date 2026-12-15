@@ -15,10 +15,11 @@ type Authenticator interface {
 
 type Server struct {
 	queries db.Querier
+	drafter ProgramDrafter
 }
 
-func NewHandler(queries db.Querier, authenticator Authenticator, allowedOrigins []string) http.Handler {
-	s := &Server{queries: queries}
+func NewHandler(queries db.Querier, authenticator Authenticator, drafter ProgramDrafter, allowedOrigins []string) http.Handler {
+	s := &Server{queries: queries, drafter: drafter}
 
 	router := chi.NewRouter()
 	router.Use(middleware.RequestID, middleware.Recoverer)
@@ -50,6 +51,7 @@ func NewHandler(queries db.Querier, authenticator Authenticator, allowedOrigins 
 		r.Delete("/milestones/{id}", handle(s.deleteMilestone))
 		r.Get("/programs", handle(s.listPrograms))
 		r.Post("/programs", handle(s.createProgram))
+		r.Post("/programs/draft", handle(s.draftProgram))
 		r.Patch("/programs/{id}", handle(s.updateProgram))
 		r.Delete("/programs/{id}", handle(s.deleteProgram))
 		r.Get("/goals", handle(s.listGoals))

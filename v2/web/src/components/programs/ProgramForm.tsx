@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { Button } from '#/components/ui/button'
+import { useNavigate } from '@tanstack/react-router'
 import { CountField } from '#/components/shared/CountField'
+import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
 import { useSaveProgram } from '#/hooks/useProgramMutations'
@@ -10,6 +11,7 @@ import {
   maxProgramDays,
   maxProgramWeeks,
 } from '#/lib/program-days'
+import { normalizePlan } from '#/lib/program-plan'
 import type { Program } from '#/types/api'
 
 export function ProgramForm({
@@ -25,6 +27,7 @@ export function ProgramForm({
     String(program?.daysPerWeek ?? 3),
   )
   const saveProgram = useSaveProgram(program?.id)
+  const navigate = useNavigate()
   const id = program?.id ?? 'new'
   const isValid =
     name.trim() !== '' &&
@@ -38,27 +41,23 @@ export function ProgramForm({
         name: name.trim(),
         weeks: Number(weeks),
         daysPerWeek: Number(daysPerWeek),
+        plan: normalizePlan(
+          program?.plan ?? {},
+          Number(weeks),
+          Number(daysPerWeek),
+        ),
       },
-      { onSuccess: onDone },
+      {
+        onSuccess: (saved) =>
+          program
+            ? onDone()
+            : navigate({
+                to: '/programs/$programId',
+                params: { programId: saved.id },
+              }),
+      },
     )
   }
-
-  const counts = [
-    {
-      key: 'weeks',
-      label: 'Weeks',
-      max: maxProgramWeeks,
-      value: weeks,
-      onChange: setWeeks,
-    },
-    {
-      key: 'days',
-      label: 'Days per week',
-      max: maxProgramDays,
-      value: daysPerWeek,
-      onChange: setDaysPerWeek,
-    },
-  ]
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
@@ -73,16 +72,20 @@ export function ProgramForm({
         />
       </div>
       <div className="grid grid-cols-2 gap-3">
-        {counts.map((count) => (
-          <CountField
-            key={count.key}
-            id={`program-${id}-${count.key}`}
-            label={count.label}
-            max={count.max}
-            value={count.value}
-            onChange={count.onChange}
-          />
-        ))}
+        <CountField
+          id={`program-${id}-weeks`}
+          label="Weeks"
+          max={maxProgramWeeks}
+          value={weeks}
+          onChange={setWeeks}
+        />
+        <CountField
+          id={`program-${id}-days`}
+          label="Days per week"
+          max={maxProgramDays}
+          value={daysPerWeek}
+          onChange={setDaysPerWeek}
+        />
       </div>
       <div className="flex gap-3">
         <Button type="submit" disabled={!isValid || saveProgram.isPending}>

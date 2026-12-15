@@ -13,6 +13,7 @@ const powerbuilding: Program = {
   name: 'Powerbuilding',
   weeks: 6,
   daysPerWeek: 3,
+  plan: {},
   createdAt: '2026-11-01T12:00:00Z',
 }
 
@@ -21,6 +22,7 @@ const ppl: Program = {
   name: 'PPL',
   weeks: 4,
   daysPerWeek: 6,
+  plan: {},
   createdAt: '2026-10-01T12:00:00Z',
 }
 

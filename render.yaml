@@ -15,6 +15,10 @@ services:
         sync: false
       - key: ALLOWED_ORIGINS
         sync: false
+      - key: FEATURE_PROGRAM_DRAFTING
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
 
   - type: web
     name: swol-web

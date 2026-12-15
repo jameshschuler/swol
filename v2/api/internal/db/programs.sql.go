@@ -7,21 +7,23 @@ package db
 
 import (
 	"context"
+	"encoding/json"
 
 	"github.com/google/uuid"
 )
 
 const createProgram = `-- name: CreateProgram :one
-insert into swol.training_programs (user_id, name, weeks, days_per_week)
-values ($1, $2, $3, $4)
-returning id, user_id, name, weeks, days_per_week, created_at, updated_at
+insert into swol.training_programs (user_id, name, weeks, days_per_week, plan)
+values ($1, $2, $3, $4, $5)
+returning id, user_id, name, weeks, days_per_week, created_at, updated_at, plan
 `
 
 type CreateProgramParams struct {
-	UserID      uuid.UUID `json:"userId"`
-	Name        string    `json:"name"`
-	Weeks       int16     `json:"weeks"`
-	DaysPerWeek int16     `json:"daysPerWeek"`
+	UserID      uuid.UUID       `json:"userId"`
+	Name        string          `json:"name"`
+	Weeks       int16           `json:"weeks"`
+	DaysPerWeek int16           `json:"daysPerWeek"`
+	Plan        json.RawMessage `json:"plan"`
 }
 
 func (q *Queries) CreateProgram(ctx context.Context, arg CreateProgramParams) (Program, error) {
@@ -30,6 +32,7 @@ func (q *Queries) CreateProgram(ctx context.Context, arg CreateProgramParams) (P
 		arg.Name,
 		arg.Weeks,
 		arg.DaysPerWeek,
+		arg.Plan,
 	)
 	var i Program
 	err := row.Scan(
@@ -40,6 +43,7 @@ func (q *Queries) CreateProgram(ctx context.Context, arg CreateProgramParams) (P
 		&i.DaysPerWeek,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Plan,
 	)
 	return i, err
 }
@@ -63,7 +67,7 @@ func (q *Queries) DeleteProgram(ctx context.Context, arg DeleteProgramParams) (i
 }
 
 const getProgram = `-- name: GetProgram :one
-select id, user_id, name, weeks, days_per_week, created_at, updated_at from swol.training_programs
+select id, user_id, name, weeks, days_per_week, created_at, updated_at, plan from swol.training_programs
 where id = $1 and user_id = $2
 `
 
@@ -83,12 +87,13 @@ func (q *Queries) GetProgram(ctx context.Context, arg GetProgramParams) (Program
 		&i.DaysPerWeek,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Plan,
 	)
 	return i, err
 }
 
 const listPrograms = `-- name: ListPrograms :many
-select id, user_id, name, weeks, days_per_week, created_at, updated_at from swol.training_programs
+select id, user_id, name, weeks, days_per_week, created_at, updated_at, plan from swol.training_programs
 where user_id = $1
 order by created_at desc
 `
@@ -110,6 +115,7 @@ func (q *Queries) ListPrograms(ctx context.Context, userID uuid.UUID) ([]Program
 			&i.DaysPerWeek,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.Plan,
 		); err != nil {
 			return nil, err
 		}
@@ -123,22 +129,23 @@ func (q *Queries) ListPrograms(ctx context.Context, userID uuid.UUID) ([]Program
 
 const updateProgram = `-- name: UpdateProgram :one
 update swol.training_programs p
-set name = $1, weeks = $2, days_per_week = $3, updated_at = now()
-where p.id = $4 and p.user_id = $5
+set name = $1, weeks = $2, days_per_week = $3, plan = $4, updated_at = now()
+where p.id = $5 and p.user_id = $6
   and not exists (
     select 1 from swol.workout_sessions s
     where s.program_id = p.id
       and (s.program_week > $2 or s.program_day > $3)
   )
-returning p.id, p.user_id, p.name, p.weeks, p.days_per_week, p.created_at, p.updated_at
+returning p.id, p.user_id, p.name, p.weeks, p.days_per_week, p.created_at, p.updated_at, p.plan
 `
 
 type UpdateProgramParams struct {
-	Name        string    `json:"name"`
-	Weeks       int16     `json:"weeks"`
-	DaysPerWeek int16     `json:"daysPerWeek"`
-	ID          uuid.UUID `json:"id"`
-	UserID      uuid.UUID `json:"userId"`
+	Name        string          `json:"name"`
+	Weeks       int16           `json:"weeks"`
+	DaysPerWeek int16           `json:"daysPerWeek"`
+	Plan        json.RawMessage `json:"plan"`
+	ID          uuid.UUID       `json:"id"`
+	UserID      uuid.UUID       `json:"userId"`
 }
 
 func (q *Queries) UpdateProgram(ctx context.Context, arg UpdateProgramParams) (Program, error) {
@@ -146,6 +153,7 @@ func (q *Queries) UpdateProgram(ctx context.Context, arg UpdateProgramParams) (P
 		arg.Name,
 		arg.Weeks,
 		arg.DaysPerWeek,
+		arg.Plan,
 		arg.ID,
 		arg.UserID,
 	)
@@ -158,6 +166,7 @@ func (q *Queries) UpdateProgram(ctx context.Context, arg UpdateProgramParams) (P
 		&i.DaysPerWeek,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Plan,
 	)
 	return i, err
 }

@@ -151,7 +151,7 @@ func decode[T any](t *testing.T, body string) T {
 }
 
 func TestSessionLifecycle(t *testing.T) {
-	h := NewHandler(&fakeQueries{}, fakeAuth{allow: true}, nil)
+	h := NewHandler(&fakeQueries{}, fakeAuth{allow: true}, nil, nil)
 
 	if rec := request(t, h, http.MethodGet, "/api/v1/sessions/current", ""); rec.Code != http.StatusOK || strings.TrimSpace(rec.Body.String()) != "null" {
 		t.Fatalf("no current: %d %s", rec.Code, rec.Body)
@@ -200,7 +200,7 @@ func TestSessionLifecycle(t *testing.T) {
 }
 
 func TestCheckIn(t *testing.T) {
-	h := NewHandler(&fakeQueries{}, fakeAuth{allow: true}, nil)
+	h := NewHandler(&fakeQueries{}, fakeAuth{allow: true}, nil, nil)
 	future := time.Now().Add(time.Hour).Format(time.RFC3339)
 	past := time.Date(2026, 9, 1, 12, 0, 0, 0, time.UTC)
 	body := func(at string) string {
@@ -260,7 +260,7 @@ func TestCheckInOncePerLocalDay(t *testing.T) {
 		{"someone else's visit", []db.WorkoutSession{{UserID: uuid.New(), Kind: db.SessionKindCheckIn, Status: db.SessionStatusCompleted, StartedAt: morning}}, nil, morning, http.StatusCreated},
 	}
 	for _, c := range cases {
-		h := NewHandler(&fakeQueries{sessions: c.sessions, legacyCheckIns: c.legacy}, fakeAuth{allow: true}, nil)
+		h := NewHandler(&fakeQueries{sessions: c.sessions, legacyCheckIns: c.legacy}, fakeAuth{allow: true}, nil, nil)
 		if rec := request(t, h, http.MethodPost, "/api/v1/sessions/check-in", body(c.at)); rec.Code != c.want {
 			t.Errorf("%s: %d %s", c.name, rec.Code, rec.Body)
 		}
@@ -269,7 +269,7 @@ func TestCheckInOncePerLocalDay(t *testing.T) {
 
 func TestSessionNotFound(t *testing.T) {
 	other := db.WorkoutSession{ID: uuid.New(), UserID: uuid.New(), Status: db.SessionStatusActive}
-	h := NewHandler(&fakeQueries{sessions: []db.WorkoutSession{other}}, fakeAuth{allow: true}, nil)
+	h := NewHandler(&fakeQueries{sessions: []db.WorkoutSession{other}}, fakeAuth{allow: true}, nil, nil)
 	path := "/api/v1/sessions/" + other.ID.String()
 
 	cases := []struct{ method, path, body string }{
@@ -289,7 +289,7 @@ func TestSessionNotFound(t *testing.T) {
 
 func TestUpdateSessionNotes(t *testing.T) {
 	session := db.WorkoutSession{ID: uuid.New(), UserID: testUser.ID, Status: db.SessionStatusActive}
-	h := NewHandler(&fakeQueries{sessions: []db.WorkoutSession{session}}, fakeAuth{allow: true}, nil)
+	h := NewHandler(&fakeQueries{sessions: []db.WorkoutSession{session}}, fakeAuth{allow: true}, nil, nil)
 	path := "/api/v1/sessions/" + session.ID.String()
 
 	if rec := request(t, h, http.MethodPatch, path, `{"notes":"`+strings.Repeat("a", 5001)+`"}`); rec.Code != http.StatusBadRequest {
@@ -316,7 +316,7 @@ func TestUpdateSessionNotes(t *testing.T) {
 func TestDeleteSession(t *testing.T) {
 	session := db.WorkoutSession{ID: uuid.New(), UserID: testUser.ID, Status: db.SessionStatusCompleted}
 	q := &fakeQueries{sessions: []db.WorkoutSession{session}}
-	h := NewHandler(q, fakeAuth{allow: true}, nil)
+	h := NewHandler(q, fakeAuth{allow: true}, nil, nil)
 	path := "/api/v1/sessions/" + session.ID.String()
 
 	if rec := request(t, h, http.MethodDelete, path, ""); rec.Code != http.StatusNoContent || len(q.sessions) != 0 {
@@ -351,14 +351,14 @@ func TestCheckInProgramDay(t *testing.T) {
 		{"unknown program", programTag(uuid.New(), "1", "1"), http.StatusBadRequest},
 	}
 	t.Run("program deleted before the insert", func(t *testing.T) {
-		h := NewHandler(&fakeQueries{programs: []db.Program{testProgram}, programDeleted: true}, fakeAuth{allow: true}, nil)
+		h := NewHandler(&fakeQueries{programs: []db.Program{testProgram}, programDeleted: true}, fakeAuth{allow: true}, nil, nil)
 		rec := request(t, h, http.MethodPost, "/api/v1/sessions/check-in", `{"timeZone":"America/Chicago"`+programTag(testProgram.ID, "1", "1")+`}`)
 		if rec.Code != http.StatusBadRequest {
 			t.Errorf("%d %s", rec.Code, rec.Body)
 		}
 	})
 	for _, c := range cases {
-		h := NewHandler(&fakeQueries{programs: []db.Program{testProgram, otherProgram}}, fakeAuth{allow: true}, nil)
+		h := NewHandler(&fakeQueries{programs: []db.Program{testProgram, otherProgram}}, fakeAuth{allow: true}, nil, nil)
 		rec := request(t, h, http.MethodPost, "/api/v1/sessions/check-in", `{"timeZone":"America/Chicago"`+c.tag+`}`)
 		if rec.Code != c.want {
 			t.Errorf("%s: %d %s", c.name, rec.Code, rec.Body)
@@ -395,7 +395,7 @@ func TestSetSessionProgramDay(t *testing.T) {
 		{"unknown session", tag, uuid.New(), http.StatusNotFound, nil},
 	}
 	for _, c := range cases {
-		h := NewHandler(&fakeQueries{sessions: []db.WorkoutSession{own, other}, programs: []db.Program{testProgram}}, fakeAuth{allow: true}, nil)
+		h := NewHandler(&fakeQueries{sessions: []db.WorkoutSession{own, other}, programs: []db.Program{testProgram}}, fakeAuth{allow: true}, nil, nil)
 		rec := request(t, h, http.MethodPost, path(c.id), c.body)
 		if rec.Code != c.want {
 			t.Errorf("%s: %d %s", c.name, rec.Code, rec.Body)

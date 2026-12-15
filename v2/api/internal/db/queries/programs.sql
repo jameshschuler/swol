@@ -8,13 +8,13 @@ select * from swol.training_programs
 where id = $1 and user_id = $2;
 
 -- name: CreateProgram :one
-insert into swol.training_programs (user_id, name, weeks, days_per_week)
-values ($1, $2, $3, $4)
+insert into swol.training_programs (user_id, name, weeks, days_per_week, plan)
+values ($1, $2, $3, $4, $5)
 returning *;
 
 -- name: UpdateProgram :one
 update swol.training_programs p
-set name = sqlc.arg(name), weeks = sqlc.arg(weeks), days_per_week = sqlc.arg(days_per_week), updated_at = now()
+set name = sqlc.arg(name), weeks = sqlc.arg(weeks), days_per_week = sqlc.arg(days_per_week), plan = sqlc.arg(plan), updated_at = now()
 where p.id = sqlc.arg(id) and p.user_id = sqlc.arg(user_id)
   and not exists (
     select 1 from swol.workout_sessions s

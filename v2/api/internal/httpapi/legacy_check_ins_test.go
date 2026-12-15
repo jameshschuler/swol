@@ -20,7 +20,7 @@ func (f *fakeQueries) ListLegacyCheckIns(_ context.Context, userID uuid.UUID) ([
 func TestListLegacyCheckIns(t *testing.T) {
 	checkedInAt := time.Date(2025, 3, 1, 8, 0, 0, 0, time.UTC)
 	q := &fakeQueries{legacyCheckIns: []db.ListLegacyCheckInsRow{{ID: 7, CheckedInAt: checkedInAt}}}
-	h := NewHandler(q, fakeAuth{allow: true}, nil)
+	h := NewHandler(q, fakeAuth{allow: true}, nil, nil)
 
 	rec := request(t, h, http.MethodGet, "/api/v1/legacy-check-ins", "")
 	if rec.Code != http.StatusOK {

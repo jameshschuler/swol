@@ -73,7 +73,7 @@ func TestCreateMilestone(t *testing.T) {
 	own := db.Exercise{ID: uuid.New(), UserID: &testUser.ID, Name: "Zercher Squat"}
 	private := db.Exercise{ID: uuid.New(), UserID: &someoneElse, Name: "Secret Lift"}
 	q := &fakeQueries{exercises: []db.Exercise{shared, own, private}}
-	h := NewHandler(q, fakeAuth{allow: true}, nil)
+	h := NewHandler(q, fakeAuth{allow: true}, nil, nil)
 
 	body := func(exercise uuid.UUID, extra string) string {
 		return `{"exerciseId":"` + exercise.String() + `","weight":225,"unit":"lb","reps":1` + extra + `}`
@@ -128,7 +128,7 @@ func TestCreateMilestone(t *testing.T) {
 func TestCreateMilestoneRPE(t *testing.T) {
 	shared := db.Exercise{ID: uuid.New(), Name: "Squat"}
 	q := &fakeQueries{exercises: []db.Exercise{shared}}
-	h := NewHandler(q, fakeAuth{allow: true}, nil)
+	h := NewHandler(q, fakeAuth{allow: true}, nil, nil)
 
 	for _, rpe := range []string{"6", "8.5", "10"} {
 		body := `{"exerciseId":"` + shared.ID.String() + `","weight":405,"unit":"lb","reps":1,"rpe":` + rpe + `}`
@@ -149,7 +149,7 @@ func TestUpdateMilestone(t *testing.T) {
 	mine := db.Milestone{ID: uuid.New(), UserID: testUser.ID, ExerciseID: squat.ID, Weight: 405, Unit: db.WeightUnitLb, Reps: 1}
 	theirs := db.Milestone{ID: uuid.New(), UserID: someoneElse, ExerciseID: squat.ID, Weight: 315, Unit: db.WeightUnitLb, Reps: 1}
 	q := &fakeQueries{exercises: []db.Exercise{squat, bench, private}, milestones: []db.Milestone{mine, theirs}}
-	h := NewHandler(q, fakeAuth{allow: true}, nil)
+	h := NewHandler(q, fakeAuth{allow: true}, nil, nil)
 
 	body := func(exercise uuid.UUID, extra string) string {
 		return `{"exerciseId":"` + exercise.String() + `","weight":285,"unit":"lb","reps":2,"achievedAt":"2026-10-01T12:00:00Z"` + extra + `}`
@@ -204,7 +204,7 @@ func TestListAndDeleteMilestones(t *testing.T) {
 	mine := db.Milestone{ID: uuid.New(), UserID: testUser.ID, Weight: 100, Unit: db.WeightUnitKg, Reps: 3}
 	theirs := db.Milestone{ID: uuid.New(), UserID: uuid.New(), Weight: 50, Unit: db.WeightUnitKg, Reps: 1}
 	q := &fakeQueries{milestones: []db.Milestone{mine, theirs}}
-	h := NewHandler(q, fakeAuth{allow: true}, nil)
+	h := NewHandler(q, fakeAuth{allow: true}, nil, nil)
 
 	rows := decode[[]db.ListMilestonesRow](t, request(t, h, http.MethodGet, "/api/v1/milestones", "").Body.String())
 	if len(rows) != 1 || rows[0].ID != mine.ID {

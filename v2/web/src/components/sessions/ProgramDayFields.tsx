@@ -1,5 +1,6 @@
 import { CountField } from '#/components/shared/CountField'
 import type { ProgramDayDraft } from '#/hooks/useProgramDayDraft'
+import { workoutFor } from '#/lib/program-plan'
 import { ProgramField } from './ProgramField'
 
 export function ProgramDayFields({
@@ -9,7 +10,11 @@ export function ProgramDayFields({
   id: string
   draft: ProgramDayDraft
 }) {
-  const { program } = draft
+  const { program, value } = draft
+  const workout =
+    program && value && value !== 'invalid'
+      ? workoutFor(program.plan, value.week, value.day)
+      : undefined
   const fields = program
     ? [
         {
@@ -50,7 +55,8 @@ export function ProgramDayFields({
           ))}
         </div>
       )}
-      {program && draft.value === 'invalid' && (
+      {workout && <p className="truncate text-sm">Workout: {workout.name}</p>}
+      {program && value === 'invalid' && (
         <p className="text-sm text-danger">
           {program.name} runs {program.weeks} weeks of {program.daysPerWeek}{' '}
           days.

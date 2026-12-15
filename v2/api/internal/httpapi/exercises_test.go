@@ -103,7 +103,7 @@ func TestUpdateExercise(t *testing.T) {
 		{"unknown exercise", uuid.New(), body("Pin Squat", nil), http.StatusNotFound},
 	}
 	for _, c := range cases {
-		h := NewHandler(&fakeQueries{exercises: slices.Clone(exercises)}, fakeAuth{allow: true}, nil)
+		h := NewHandler(&fakeQueries{exercises: slices.Clone(exercises)}, fakeAuth{allow: true}, nil, nil)
 		if rec := request(t, h, http.MethodPatch, "/api/v1/exercises/"+c.id.String(), c.body); rec.Code != c.want {
 			t.Errorf("%s: %d %s", c.name, rec.Code, rec.Body)
 		}
@@ -113,7 +113,7 @@ func TestUpdateExercise(t *testing.T) {
 func TestUpdateExerciseReturnsSaved(t *testing.T) {
 	squat := db.Exercise{ID: uuid.New(), Name: "Squat"}
 	pinSquat := db.Exercise{ID: uuid.New(), UserID: &testUser.ID, Name: "Pin Squat"}
-	h := NewHandler(&fakeQueries{exercises: []db.Exercise{squat, pinSquat}}, fakeAuth{allow: true}, nil)
+	h := NewHandler(&fakeQueries{exercises: []db.Exercise{squat, pinSquat}}, fakeAuth{allow: true}, nil, nil)
 
 	rec := request(t, h, http.MethodPatch, "/api/v1/exercises/"+pinSquat.ID.String(), `{"name":" Pin Squats ","baseExerciseId":"`+squat.ID.String()+`"}`)
 	saved := decode[db.Exercise](t, rec.Body.String())
@@ -147,7 +147,7 @@ func TestDeleteExercise(t *testing.T) {
 	}
 	for _, c := range cases {
 		q := &fakeQueries{exercises: slices.Clone(exercises), milestones: milestones, goals: goals}
-		h := NewHandler(q, fakeAuth{allow: true}, nil)
+		h := NewHandler(q, fakeAuth{allow: true}, nil, nil)
 		if rec := request(t, h, http.MethodDelete, "/api/v1/exercises/"+c.id.String(), ""); rec.Code != c.want {
 			t.Errorf("%s: %d %s", c.name, rec.Code, rec.Body)
 		}
@@ -200,7 +200,7 @@ func TestHideExercise(t *testing.T) {
 		{"unknown exercise", uuid.New(), nil, http.StatusNotFound},
 	}
 	for _, c := range cases {
-		h := NewHandler(&fakeQueries{exercises: []db.Exercise{squat, pinSquat, private}, hidden: c.hidden}, fakeAuth{allow: true}, nil)
+		h := NewHandler(&fakeQueries{exercises: []db.Exercise{squat, pinSquat, private}, hidden: c.hidden}, fakeAuth{allow: true}, nil, nil)
 		if rec := request(t, h, http.MethodPost, "/api/v1/exercises/"+c.id.String()+"/hide", ""); rec.Code != c.want {
 			t.Errorf("%s: %d %s", c.name, rec.Code, rec.Body)
 		}
@@ -210,7 +210,7 @@ func TestHideExercise(t *testing.T) {
 func TestHiddenExercisesAreFlaggedInList(t *testing.T) {
 	squat := db.Exercise{ID: uuid.New(), Name: "Squat"}
 	dip := db.Exercise{ID: uuid.New(), Name: "Dip"}
-	h := NewHandler(&fakeQueries{exercises: []db.Exercise{squat, dip}}, fakeAuth{allow: true}, nil)
+	h := NewHandler(&fakeQueries{exercises: []db.Exercise{squat, dip}}, fakeAuth{allow: true}, nil, nil)
 	hidden := func() map[uuid.UUID]bool {
 		rows := decode[[]db.ListExercisesRow](t, request(t, h, http.MethodGet, "/api/v1/exercises", "").Body.String())
 		flags := map[uuid.UUID]bool{}

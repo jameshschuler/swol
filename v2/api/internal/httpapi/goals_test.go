@@ -102,7 +102,7 @@ func TestCreateGoal(t *testing.T) {
 	someoneElse := uuid.New()
 	private := db.Exercise{ID: uuid.New(), UserID: &someoneElse, Name: "Secret"}
 	q := &fakeQueries{exercises: []db.Exercise{shared, private}}
-	h := NewHandler(q, fakeAuth{allow: true}, nil)
+	h := NewHandler(q, fakeAuth{allow: true}, nil, nil)
 
 	body := func(exercise uuid.UUID, rest string) string {
 		return `{"exerciseId":"` + exercise.String() + `",` + rest + `}`
@@ -134,7 +134,7 @@ func TestCompleteGoal(t *testing.T) {
 	tooFewReps := db.Milestone{ID: uuid.New(), UserID: testUser.ID, ExerciseID: bench, WeightKg: 110, Reps: 1}
 	otherExercise := db.Milestone{ID: uuid.New(), UserID: testUser.ID, ExerciseID: uuid.New(), WeightKg: 200, Reps: 5}
 	q := &fakeQueries{goals: []db.Goal{goal}, milestones: []db.Milestone{meets, tooFewReps, otherExercise}}
-	h := NewHandler(q, fakeAuth{allow: true}, nil)
+	h := NewHandler(q, fakeAuth{allow: true}, nil, nil)
 	path := "/api/v1/goals/" + goal.ID.String() + "/complete"
 	with := func(m db.Milestone) string { return `{"milestoneId":"` + m.ID.String() + `"}` }
 
@@ -163,7 +163,7 @@ func TestListAndDeleteGoals(t *testing.T) {
 	mine := db.Goal{ID: uuid.New(), UserID: testUser.ID}
 	theirs := db.Goal{ID: uuid.New(), UserID: uuid.New()}
 	q := &fakeQueries{goals: []db.Goal{mine, theirs}}
-	h := NewHandler(q, fakeAuth{allow: true}, nil)
+	h := NewHandler(q, fakeAuth{allow: true}, nil, nil)
 
 	if rows := decode[[]db.ListGoalsRow](t, request(t, h, http.MethodGet, "/api/v1/goals", "").Body.String()); len(rows) != 1 || rows[0].ID != mine.ID {
 		t.Fatalf("list = %+v", rows)
@@ -181,7 +181,7 @@ func TestUpdateGoal(t *testing.T) {
 	open := db.Goal{ID: uuid.New(), UserID: testUser.ID, TargetWeight: 100, Unit: db.WeightUnitKg, TargetReps: 1}
 	done := db.Goal{ID: uuid.New(), UserID: testUser.ID, TargetWeight: 100, Unit: db.WeightUnitKg, TargetReps: 1, CompletedAt: &now}
 	q := &fakeQueries{goals: []db.Goal{open, done}}
-	h := NewHandler(q, fakeAuth{allow: true}, nil)
+	h := NewHandler(q, fakeAuth{allow: true}, nil, nil)
 
 	rec := request(t, h, http.MethodPatch, "/api/v1/goals/"+open.ID.String(), `{"targetWeight":250,"unit":"lb","targetReps":3}`)
 	if rec.Code != http.StatusOK {
@@ -209,7 +209,7 @@ func TestUpdateGoal(t *testing.T) {
 func TestCompleteGoalWithoutMilestone(t *testing.T) {
 	goal := db.Goal{ID: uuid.New(), UserID: testUser.ID, ExerciseID: uuid.New(), TargetWeightKg: 100, TargetReps: 1}
 	q := &fakeQueries{goals: []db.Goal{goal}}
-	h := NewHandler(q, fakeAuth{allow: true}, nil)
+	h := NewHandler(q, fakeAuth{allow: true}, nil, nil)
 	path := "/api/v1/goals/" + goal.ID.String() + "/complete"
 
 	rec := request(t, h, http.MethodPost, path, `{}`)
@@ -230,7 +230,7 @@ func TestReopenGoal(t *testing.T) {
 	done := db.Goal{ID: uuid.New(), UserID: testUser.ID, CompletedAt: &now, CompletedMilestoneID: &lift}
 	open := db.Goal{ID: uuid.New(), UserID: testUser.ID}
 	q := &fakeQueries{goals: []db.Goal{done, open}}
-	h := NewHandler(q, fakeAuth{allow: true}, nil)
+	h := NewHandler(q, fakeAuth{allow: true}, nil, nil)
 
 	rec := request(t, h, http.MethodPost, "/api/v1/goals/"+done.ID.String()+"/reopen", "")
 	if rec.Code != http.StatusOK {

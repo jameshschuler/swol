@@ -6,6 +6,7 @@ package db
 
 import (
 	"database/sql/driver"
+	"encoding/json"
 	"fmt"
 	"time"
 
@@ -182,13 +183,14 @@ type Milestone struct {
 }
 
 type Program struct {
-	ID          uuid.UUID `json:"id"`
-	UserID      uuid.UUID `json:"userId"`
-	Name        string    `json:"name"`
-	Weeks       int16     `json:"weeks"`
-	DaysPerWeek int16     `json:"daysPerWeek"`
-	CreatedAt   time.Time `json:"createdAt"`
-	UpdatedAt   time.Time `json:"updatedAt"`
+	ID          uuid.UUID       `json:"id"`
+	UserID      uuid.UUID       `json:"userId"`
+	Name        string          `json:"name"`
+	Weeks       int16           `json:"weeks"`
+	DaysPerWeek int16           `json:"daysPerWeek"`
+	CreatedAt   time.Time       `json:"createdAt"`
+	UpdatedAt   time.Time       `json:"updatedAt"`
+	Plan        json.RawMessage `json:"plan"`
 }
 
 type SwolGymCheckin struct {
