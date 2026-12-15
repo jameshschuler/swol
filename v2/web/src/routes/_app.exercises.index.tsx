@@ -1,7 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { Plus } from 'lucide-react'
 import { ExerciseList } from '#/components/exercises/ExerciseList'
+import { ExerciseCreateForm } from '#/components/exercises/ExerciseCreateForm'
+import { FormSheet } from '#/components/shared/FormSheet'
 import { PageHeader } from '#/components/shared/PageHeader'
 import { PageLoadError } from '#/components/shared/PageLoadError'
+import { Button } from '#/components/ui/button'
 import { exercisesQuery, goalsQuery, milestonesQuery } from '#/lib/queries'
 
 export const Route = createFileRoute('/_app/exercises/')({
@@ -19,7 +23,22 @@ export const Route = createFileRoute('/_app/exercises/')({
 function Exercises() {
   return (
     <>
-      <PageHeader title="Exercises" />
+      <PageHeader
+        title="Exercises"
+        action={
+          <FormSheet
+            title="New exercise"
+            trigger={
+              <Button>
+                <Plus />
+                New exercise
+              </Button>
+            }
+          >
+            {(close) => <ExerciseCreateForm onDone={close} />}
+          </FormSheet>
+        }
+      />
       <ExerciseList />
     </>
   )

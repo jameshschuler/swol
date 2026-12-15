@@ -20,6 +20,7 @@ export function useCreateExercise() {
         body: JSON.stringify(exercise),
       }),
     onSuccess: (exercise) => {
+      toast.add({ title: 'Exercise added', type: 'success' })
       queryClient.setQueryData(exercisesQuery.queryKey, (exercises = []) => [
         ...exercises,
         { ...exercise, hidden: false },
