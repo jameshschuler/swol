@@ -75,5 +75,10 @@ export function useDeleteMilestone() {
     mutationFn: (id: string) =>
       api<void>(`/milestones/${id}`, { method: 'DELETE' }),
     onSuccess,
+    onError: (error) =>
+      toast.add({
+        title: "Couldn't delete milestone",
+        description: error.message,
+      }),
   })
 }

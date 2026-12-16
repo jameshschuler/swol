@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { ReactElement, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import {
   Dialog,
   DialogContent,
@@ -15,25 +15,30 @@ import {
   DrawerTrigger,
 } from '#/components/ui/drawer'
 import { useIsMobile } from '#/hooks/useIsMobile'
+import type { DialogOpening } from '#/types/dialog-opening'
 
 export function FormSheet({
   title,
   trigger,
+  open: controlledOpen,
+  onOpenChange,
+  finalFocus,
   children,
 }: {
   title: string
-  trigger: ReactElement
   children: (close: () => void) => ReactNode
-}) {
-  const [open, setOpen] = useState(false)
+} & DialogOpening) {
+  const [ownOpen, setOwnOpen] = useState(false)
+  const open = controlledOpen ?? ownOpen
+  const setOpen = onOpenChange ?? setOwnOpen
   const isMobile = useIsMobile()
   const close = () => setOpen(false)
 
   if (isMobile) {
     return (
       <Drawer open={open} onOpenChange={setOpen}>
-        <DrawerTrigger render={trigger} />
-        <DrawerContent>
+        {trigger && <DrawerTrigger render={trigger} />}
+        <DrawerContent finalFocus={finalFocus}>
           <DrawerHeader className="text-left">
             <DrawerTitle>{title}</DrawerTitle>
           </DrawerHeader>
@@ -47,8 +52,8 @@ export function FormSheet({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={trigger} />
-      <DialogContent>
+      {trigger && <DialogTrigger render={trigger} />}
+      <DialogContent finalFocus={finalFocus}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
