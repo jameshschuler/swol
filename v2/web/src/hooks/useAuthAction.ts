@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 
 const genericError = 'Something went wrong. Please try again.'
 
-export function useAuthAction(initialError: string | null = null) {
-  const [error, setError] = useState(initialError)
+export function useAuthAction() {
+  const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
   const inFlight = useRef(false)
 

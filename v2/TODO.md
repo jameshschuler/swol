@@ -52,13 +52,8 @@ Every base exercise gets a card with every milestone under it, so the page turns
 
 ### Email code login
 
-Replace email/password and Google with a 6-digit emailed code, the same setup as pouch and cubby. The Resend and Supabase setup is already done for the shared project (see `docs/specs/email-login.md` in pouch).
-
-- Swol has no anonymous users, so it's one path: `signInWithOtp({ email })` creates the account or logs in, then `verifyOtp({ email, token, type: 'email' })`.
-- `/login` asks for the email, then the code (`autocomplete="one-time-code"`, numeric keyboard), with "Send again" after 60 s and "Use a different email". `/signup`, `/forgot-password` and `/reset-password` redirect to `/login`.
-- Remove `AuthForm`'s password fields, `ForgotPasswordForm`, `ResetPasswordForm`, `ExpiredResetLink` and the Google button and logo.
-- Existing users keep their account: Supabase matches by email, so a code to a password or Google user's email logs into the same user ID. Test this with a Google-only account before removing the Google button. If it doesn't hold, fixing Google login is still needed.
-- Turn off the email/password and Google providers in Supabase only after all three apps stop using them.
+- [x] `/login` asks for an email, then a 6-digit code (`signInWithOtp`, then `verifyOtp` with `type: 'email'`), with "Send again" after 60 s and "Use a different email". Password and Google sign-in are gone, along with `/signup`, `/forgot-password` and `/reset-password`.
+- [ ] Turn off the email/password and Google providers in Supabase only after swol, pouch and cubby all stop using them.
 
 ## API database role
 

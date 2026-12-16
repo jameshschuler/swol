@@ -1,68 +1,41 @@
 import { describe, expect, it } from 'vitest'
-import {
-  isRecoveryHash,
-  minPasswordLength,
-  newPasswordError,
-  oauthErrorFrom,
-} from './auth'
+import { isEmailCode, loginErrorMessage } from './auth'
 
-describe('newPasswordError', () => {
-  const valid = 'a'.repeat(minPasswordLength)
-
-  it('accepts a long enough password that matches', () => {
-    expect(newPasswordError(valid, valid)).toBeNull()
+describe('loginErrorMessage', () => {
+  it.each([
+    ['otp_expired', /wrong or has expired/],
+    ['over_email_send_rate_limit', /Too many tries/],
+    ['over_request_rate_limit', /Too many tries/],
+    ['email_address_invalid', /valid email/],
+  ])('explains %s in plain words', (code, expected) => {
+    expect(loginErrorMessage(code, 'raw')).toMatch(expected)
   })
 
-  it('rejects a short password', () => {
-    const short = 'a'.repeat(minPasswordLength - 1)
-    expect(newPasswordError(short, short)).toMatch(/at least/)
+  it('falls back to the message for other codes', () => {
+    expect(loginErrorMessage('unexpected_failure', 'Database error')).toBe(
+      'Database error',
+    )
   })
 
-  it('rejects a confirmation that does not match', () => {
-    expect(newPasswordError(valid, `${valid}x`)).toMatch(/match/)
+  it('hides the raw message when there is no code, like a network failure', () => {
+    expect(loginErrorMessage(undefined, 'Failed to fetch')).toMatch(
+      /Something went wrong/,
+    )
   })
 })
 
-describe('isRecoveryHash', () => {
-  it('spots a password recovery link', () => {
-    expect(
-      isRecoveryHash('#access_token=abc&refresh_token=def&type=recovery'),
-    ).toBe(true)
+describe('isEmailCode', () => {
+  it('accepts six digits', () => {
+    expect(isEmailCode('012345')).toBe(true)
   })
 
   it.each([
-    ['', 'no hash'],
-    ['#access_token=abc&type=signup', 'a signup link'],
-    ['#type=recoveryx', 'a lookalike value'],
-  ])('ignores %s (%s)', (hash) => {
-    expect(isRecoveryHash(hash)).toBe(false)
-  })
-})
-
-describe('oauthErrorFrom', () => {
-  it('reads the error description from the query string', () => {
-    expect(
-      oauthErrorFrom(
-        '?error=access_denied&error_description=User+cancelled+login',
-        '',
-      ),
-    ).toBe('User cancelled login')
-  })
-
-  it('reads the error description from the hash', () => {
-    expect(
-      oauthErrorFrom(
-        '',
-        '#error=server_error&error_description=Provider%20off',
-      ),
-    ).toBe('Provider off')
-  })
-
-  it('falls back to the error code', () => {
-    expect(oauthErrorFrom('?error=access_denied', '')).toBe('access_denied')
-  })
-
-  it('is null without an error', () => {
-    expect(oauthErrorFrom('?next=/dashboard', '#access_token=abc')).toBeNull()
+    ['', 'empty'],
+    ['12345', 'too short'],
+    ['1234567', 'too long'],
+    ['12a456', 'a letter'],
+    [' 123456', 'a space'],
+  ])('rejects %j (%s)', (value) => {
+    expect(isEmailCode(value)).toBe(false)
   })
 })

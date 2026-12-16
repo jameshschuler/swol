@@ -13,9 +13,10 @@ export function PrivacyPolicy() {
         <ul>
           <li>
             <span className="font-heading">Account details:</span> your email
-            address and a password, which is stored hashed. If you sign in with
-            Google, we receive your name, email address and profile picture from
-            your Google account.
+            address. You sign in with a code we email you. Accounts made before
+            email codes may still have a password, which is stored hashed, or
+            the name and profile picture Google shared when they signed in with
+            Google.
           </li>
           <li>
             <span className="font-heading">What you log:</span> workout sessions
@@ -39,20 +40,6 @@ export function PrivacyPolicy() {
           Only to run Swol: to sign you in, save what you log, and show you your
           history, stats, goals and achievements. We don't sell your data or
           share it with anyone for marketing.
-        </p>
-      </LegalSection>
-      <LegalSection title="Google user data">
-        <p>
-          If you sign in with Google, we only use your name, email address and
-          profile picture to create and identify your account. Swol's use of
-          information received from Google APIs adheres to the{' '}
-          <a
-            href="https://developers.google.com/terms/api-services-user-data-policy"
-            className="underline"
-          >
-            Google API Services User Data Policy
-          </a>
-          , including the Limited Use requirements.
         </p>
       </LegalSection>
       <LegalSection title="Where it's stored">
