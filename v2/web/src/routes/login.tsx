@@ -1,10 +1,9 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { AuthForm } from '#/components/auth/AuthForm'
-import {
-  oauthRedirectError,
-  redirectIfSignedIn,
-  signInWithEmail,
-} from '#/lib/supabase'
+import { useState } from 'react'
+import { createFileRoute } from '@tanstack/react-router'
+import { AuthCard } from '#/components/auth/AuthCard'
+import { CodeStep } from '#/components/auth/CodeStep'
+import { EmailStep } from '#/components/auth/EmailStep'
+import { redirectIfSignedIn } from '#/lib/supabase'
 
 export const Route = createFileRoute('/login')({
   ssr: false,
@@ -13,21 +12,23 @@ export const Route = createFileRoute('/login')({
 })
 
 function Login() {
-  const navigate = useNavigate()
+  const [email, setEmail] = useState('')
+  const [codeSent, setCodeSent] = useState(false)
 
-  async function signIn(email: string, password: string) {
-    const error = await signInWithEmail(email, password)
-    if (!error) {
-      await navigate({ to: '/dashboard' })
-    }
-    return error
+  function handleSent(address: string) {
+    setEmail(address)
+    setCodeSent(true)
   }
 
   return (
-    <AuthForm
-      mode="login"
-      onSubmit={signIn}
-      initialError={oauthRedirectError}
-    />
+    <AuthCard
+      subtitle={codeSent ? 'Check your email' : 'Sign in or create an account'}
+    >
+      {codeSent ? (
+        <CodeStep email={email} onBack={() => setCodeSent(false)} />
+      ) : (
+        <EmailStep initialEmail={email} onSent={handleSent} />
+      )}
+    </AuthCard>
   )
 }

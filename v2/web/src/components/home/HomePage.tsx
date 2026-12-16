@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { CalendarCheck, Goal, Medal, Trophy } from 'lucide-react'
 import { LegalLinks } from '#/components/legal/LegalLinks'
+import { cn } from '#/lib/utils'
 import { buttonVariants } from '#/components/ui/button'
 import { Card, CardContent } from '#/components/ui/card'
 
@@ -36,17 +37,12 @@ export function HomePage() {
           A simple workout tracker for people who lift. Log your sessions, track
           your personal records and keep showing up.
         </p>
-        <div className="flex flex-wrap gap-3">
-          <Link to="/signup" className={buttonVariants({ size: 'lg' })}>
-            Create an account
-          </Link>
-          <Link
-            to="/login"
-            className={buttonVariants({ variant: 'neutral', size: 'lg' })}
-          >
-            Sign in
-          </Link>
-        </div>
+        <Link
+          to="/login"
+          className={cn(buttonVariants({ size: 'lg' }), 'self-start')}
+        >
+          Sign in
+        </Link>
       </header>
       <ul className="grid gap-3 sm:grid-cols-2">
         {features.map(({ icon: Icon, title, text }) => (

@@ -19,7 +19,10 @@ export function TermsAndConditions() {
       </LegalSection>
       <LegalSection title="Your account">
         <ul>
-          <li>Give a real email address and keep your password private.</li>
+          <li>
+            Give a real email address and keep your email account secure, since
+            anyone who can read it can sign in.
+          </li>
           <li>You're responsible for what happens under your account.</li>
           <li>You must be at least 13 years old to use Swol.</li>
         </ul>

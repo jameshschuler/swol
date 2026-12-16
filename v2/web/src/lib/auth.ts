@@ -1,29 +1,29 @@
-export const minPasswordLength = 8
+export const emailCodeLength = 6
 
-export function oauthErrorFrom(search: string, hash: string): string | null {
-  for (const part of [search, hash]) {
-    const params = new URLSearchParams(part.replace(/^[?#]/, ''))
-    const error = params.get('error_description') ?? params.get('error')
-    if (error) {
-      return error
-    }
-  }
-  return null
+export const resendCodeDelayMs = 60_000
+
+const tooManyTries = 'Too many tries. Wait a few minutes and try again.'
+
+const loginErrors: Record<string, string> = {
+  otp_expired:
+    'That code is wrong or has expired. Check it, or send a new one.',
+  over_email_send_rate_limit: tooManyTries,
+  over_request_rate_limit: tooManyTries,
+  email_address_invalid: 'Enter a valid email address.',
 }
 
-export function isRecoveryHash(hash: string): boolean {
-  return new URLSearchParams(hash.replace(/^#/, '')).get('type') === 'recovery'
+export function loginErrorMessage(
+  code: string | undefined,
+  message: string,
+): string {
+  if (!code) {
+    return 'Something went wrong. Check your connection and try again.'
+  }
+  return loginErrors[code] ?? message
 }
 
-export function newPasswordError(
-  password: string,
-  confirmation: string,
-): string | null {
-  if (password.length < minPasswordLength) {
-    return `Password must be at least ${minPasswordLength} characters.`
-  }
-  if (password !== confirmation) {
-    return "Passwords don't match."
-  }
-  return null
+const emailCodePattern = new RegExp(`^\\d{${emailCodeLength}}$`)
+
+export function isEmailCode(value: string): boolean {
+  return emailCodePattern.test(value)
 }
