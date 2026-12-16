@@ -9,6 +9,7 @@ import {
   emptyDraft,
   formatLift,
   formatLiftWithRpe,
+  formatRpe,
   groupByBaseExercise,
   groupByExercise,
   isCompleteMilestone,
@@ -201,6 +202,16 @@ describe('formatLiftWithRpe', () => {
 
   it('matches formatLift without an RPE', () => {
     expect(formatLiftWithRpe(milestone({}), 'kg')).toBe('100 kg × 1')
+  })
+})
+
+describe('formatRpe', () => {
+  it.each([
+    [6, 'RPE 6'],
+    [9.5, 'RPE 9.5'],
+    [10, 'RPE 10'],
+  ])('formats %s', (rpe, expected) => {
+    expect(formatRpe(rpe)).toBe(expected)
   })
 })
 

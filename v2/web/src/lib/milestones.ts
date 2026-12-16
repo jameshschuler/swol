@@ -96,7 +96,11 @@ export function formatLiftWithRpe(
   unit: WeightUnit,
 ): string {
   const lift = formatLift(milestone, unit)
-  return milestone.rpe === null ? lift : `${lift} @ RPE ${milestone.rpe}`
+  return milestone.rpe === null ? lift : `${lift} @ ${formatRpe(milestone.rpe)}`
+}
+
+export function formatRpe(rpe: number): string {
+  return `RPE ${rpe}`
 }
 
 export function displayWeight(lift: LoggedLift, unit: WeightUnit): number {

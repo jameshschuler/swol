@@ -25,11 +25,7 @@
 
 ### Cramped rows
 
-A row with RPE and a note squeezes the lift, PR badge, date and note next to two icon buttons.
-
-- Lift and PR badge on the first line, date and RPE on the second, note below at full width.
-- Move edit and delete into one "⋯" menu (same `dropdown-menu` as above) so the text gets the row's width.
-- Check at 375px with a long note, RPE 9.5 and a PR badge.
+- [x] Lift and PR badge on the first line, date and RPE on the second, note below at full width. Edit and delete live in one "⋯" menu.
 
 ### Page with 10+ exercises
 

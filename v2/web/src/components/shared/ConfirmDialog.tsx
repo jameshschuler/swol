@@ -1,4 +1,3 @@
-import type { ReactElement } from 'react'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -10,6 +9,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '#/components/ui/alert-dialog'
+import type { DialogOpening } from '#/types/dialog-opening'
 
 export function ConfirmDialog({
   trigger,
@@ -17,17 +17,19 @@ export function ConfirmDialog({
   description,
   confirmLabel,
   onConfirm,
+  open,
+  onOpenChange,
+  finalFocus,
 }: {
-  trigger: ReactElement
   title: string
   description: string
   confirmLabel: string
   onConfirm: () => void
-}) {
+} & DialogOpening) {
   return (
-    <AlertDialog>
-      <AlertDialogTrigger render={trigger} />
-      <AlertDialogContent size="sm">
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
+      {trigger && <AlertDialogTrigger render={trigger} />}
+      <AlertDialogContent size="sm" finalFocus={finalFocus}>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
