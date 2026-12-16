@@ -71,6 +71,11 @@ export function goalStatus(
     : `No ${goal.targetReps}-rep lifts yet`
 }
 
+export function goalPercent(goal: Goal, progress: GoalProgress): number {
+  const bestKg = progress.best?.weightKg ?? 0
+  return Math.min(100, Math.floor((bestKg / goal.targetWeightKg) * 100))
+}
+
 export interface GoalWithProgress {
   goal: Goal
   progress: GoalProgress

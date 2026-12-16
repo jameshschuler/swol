@@ -5,6 +5,7 @@ import {
   formatGoalTarget,
   goalLadders,
   goalProgress,
+  goalPercent,
   goalStatus,
   goalsNewlyHit,
   meetsGoal,
@@ -218,6 +219,36 @@ describe('goalStatus', () => {
   ])('says when there are no %i-rep lifts', (targetReps, text) => {
     const target = goal({ targetReps })
     expect(goalStatus(target, goalProgress(target, []), 'kg')).toBe(text)
+  })
+})
+
+describe('goalPercent', () => {
+  it('compares the best qualifying lift to the target', () => {
+    const target = goal({ targetWeightKg: 120 })
+    expect(goalPercent(target, goalProgress(target, [lift('a', 90, 3)]))).toBe(
+      75,
+    )
+  })
+
+  it('is zero with no qualifying lifts', () => {
+    const target = goal({ targetReps: 5 })
+    expect(goalPercent(target, goalProgress(target, [lift('a', 90, 3)]))).toBe(
+      0,
+    )
+  })
+
+  it('stays under 100 until the target is lifted', () => {
+    const target = goal({ targetWeightKg: 200 })
+    expect(
+      goalPercent(target, goalProgress(target, [lift('a', 199.5, 3)])),
+    ).toBe(99)
+  })
+
+  it('caps at 100 once a lift passes the target', () => {
+    const target = goal({ targetWeightKg: 100 })
+    expect(goalPercent(target, goalProgress(target, [lift('a', 120, 3)]))).toBe(
+      100,
+    )
   })
 })
 

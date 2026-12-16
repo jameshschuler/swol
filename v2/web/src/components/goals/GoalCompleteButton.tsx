@@ -11,11 +11,13 @@ export function GoalCompleteButton({
   target,
   hitBy,
   unit,
+  label,
 }: {
   goalId: string
   target: string
   hitBy: Milestone | null
   unit: WeightUnit
+  label?: string
 }) {
   const completeGoal = useCompleteGoal(goalId)
 
@@ -30,15 +32,21 @@ export function GoalCompleteButton({
       confirmLabel="Mark complete"
       onConfirm={() => completeGoal.mutate(hitBy?.id ?? null)}
       trigger={
-        <Button
-          variant="neutral"
-          size="icon-sm"
-          aria-label="Mark goal complete"
-          title="Mark complete"
-          disabled={completeGoal.isPending}
-        >
-          <Check />
-        </Button>
+        label ? (
+          <Button size="sm" disabled={completeGoal.isPending}>
+            {label}
+          </Button>
+        ) : (
+          <Button
+            variant="neutral"
+            size="icon-sm"
+            aria-label="Mark goal complete"
+            title="Mark complete"
+            disabled={completeGoal.isPending}
+          >
+            <Check />
+          </Button>
+        )
       }
     />
   )
