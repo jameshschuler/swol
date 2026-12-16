@@ -15,7 +15,10 @@ export function MilestoneRow({
   record: PersonalRecord | undefined
 }) {
   return (
-    <li className="flex flex-col gap-1 rounded-base border-2 border-border bg-secondary-background p-3">
+    <li
+      id={`milestone-${milestone.id}`}
+      className="flex scroll-mt-20 flex-col gap-1 rounded-base border-2 border-border bg-secondary-background p-3"
+    >
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-heading">
@@ -23,7 +26,7 @@ export function MilestoneRow({
               {formatLift(milestone, unit)}
             </span>
             {record && (
-              <Badge className="bg-main text-main-foreground">
+              <Badge variant="main">
                 {record === 'weight' ? 'Weight PR' : 'Rep PR'}
               </Badge>
             )}
