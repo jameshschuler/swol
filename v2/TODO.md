@@ -19,11 +19,7 @@
 
 ## Navigation
 
-The mobile header has three icon buttons (Exercises, Achievements, Account), and Stats is only reachable from the sessions page.
-
-- Replace them with one "More" menu button in the mobile header. It lists Exercises, Stats, Achievements and Account, with the current page marked.
-- Add Stats (`/sessions/stats`) to `utilityItems` so the desktop sidebar gets it too.
-- Needs the neobrutalism `dropdown-menu` primitive.
+- [x] One "More" menu in the mobile header lists Programs and Exercises, Stats and Achievements, then Account and Sign out, with dividers between the groups and the current page in bold. Stats (`/sessions/stats`) is in the desktop sidebar too.
 
 ## Milestones
 
