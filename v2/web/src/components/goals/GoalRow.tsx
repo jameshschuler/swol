@@ -1,13 +1,15 @@
-import { PartyPopper, Trophy } from 'lucide-react'
+import { Check, Trophy } from 'lucide-react'
+import { Button } from '#/components/ui/button'
 import { formatDate } from '#/lib/format'
-import { formatGoalTarget, goalStatus } from '#/lib/goals'
+import { formatGoalTarget } from '#/lib/goals'
 import type { GoalProgress } from '#/lib/goals'
 import { formatLift } from '#/lib/milestones'
 import { cn } from '#/lib/utils'
 import type { Goal, WeightUnit } from '#/types/api'
-import { GoalCompleteButton } from './GoalCompleteButton'
+import { GoalCompleteDialog } from './GoalCompleteDialog'
 import { GoalReopenButton } from './GoalReopenButton'
 import { GoalRowActions } from './GoalRowActions'
+import { GoalStatusLine } from './GoalStatusLine'
 
 const rowClass = 'flex flex-col gap-2 rounded-base border-2 border-border p-3'
 
@@ -46,40 +48,41 @@ export function GoalRow({
     )
   }
 
-  const status = goalStatus(goal, progress, unit)
-
   return (
     <li
-      className={cn(
-        rowClass,
-        hitBy ? 'bg-main text-main-foreground' : 'bg-secondary-background',
-      )}
+      id={`goal-${goal.id}`}
+      className={cn(rowClass, 'scroll-mt-20 bg-secondary-background')}
     >
       <div className="flex items-center gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="font-heading whitespace-nowrap tabular-nums">
-            {target}
-          </p>
-          {status && <p className="text-sm tabular-nums">{status}</p>}
-        </div>
+        <p className="min-w-0 flex-1 font-heading whitespace-nowrap tabular-nums">
+          {target}
+        </p>
         <GoalRowActions
           goal={goal}
           primaryAction={
-            <GoalCompleteButton
-              goalId={goal.id}
-              target={target}
-              hitBy={hitBy}
-              unit={unit}
-            />
+            !hitBy && (
+              <GoalCompleteDialog
+                goalId={goal.id}
+                target={target}
+                hitBy={null}
+                unit={unit}
+                trigger={(pending) => (
+                  <Button
+                    variant="neutral"
+                    size="icon-sm"
+                    aria-label="Mark goal complete"
+                    title="Mark complete"
+                    disabled={pending}
+                  >
+                    <Check />
+                  </Button>
+                )}
+              />
+            )
           }
         />
       </div>
-      {hitBy && (
-        <p className="flex items-center gap-2 text-sm font-heading">
-          <PartyPopper className="size-4" />
-          You hit this on {formatDate(hitBy.achievedAt)}
-        </p>
-      )}
+      <GoalStatusLine goal={goal} progress={progress} unit={unit} />
     </li>
   )
 }

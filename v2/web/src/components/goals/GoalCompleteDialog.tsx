@@ -1,23 +1,22 @@
-import { Check } from 'lucide-react'
+import type { ReactElement } from 'react'
 import { ConfirmDialog } from '#/components/shared/ConfirmDialog'
-import { Button } from '#/components/ui/button'
 import { useCompleteGoal } from '#/hooks/useGoalMutations'
 import { formatDate } from '#/lib/format'
 import { formatLift } from '#/lib/milestones'
 import type { Milestone, WeightUnit } from '#/types/api'
 
-export function GoalCompleteButton({
+export function GoalCompleteDialog({
   goalId,
   target,
   hitBy,
   unit,
-  label,
+  trigger,
 }: {
   goalId: string
   target: string
   hitBy: Milestone | null
   unit: WeightUnit
-  label?: string
+  trigger: (pending: boolean) => ReactElement
 }) {
   const completeGoal = useCompleteGoal(goalId)
 
@@ -31,23 +30,7 @@ export function GoalCompleteButton({
       }
       confirmLabel="Mark complete"
       onConfirm={() => completeGoal.mutate(hitBy?.id ?? null)}
-      trigger={
-        label ? (
-          <Button size="sm" disabled={completeGoal.isPending}>
-            {label}
-          </Button>
-        ) : (
-          <Button
-            variant="neutral"
-            size="icon-sm"
-            aria-label="Mark goal complete"
-            title="Mark complete"
-            disabled={completeGoal.isPending}
-          >
-            <Check />
-          </Button>
-        )
-      }
+      trigger={trigger(completeGoal.isPending)}
     />
   )
 }

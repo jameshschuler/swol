@@ -1,8 +1,11 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
 import { formatDate } from '#/lib/format'
 import { formatLift } from '#/lib/milestones'
 import { meQuery, milestonesQuery } from '#/lib/queries'
+import { cn } from '#/lib/utils'
+import { stretchedLinkClass, stretchedLinkRowClass } from './dashboard-styles'
 import { DashboardCardLink } from './DashboardCardLink'
 
 export function DashboardMilestones() {
@@ -24,9 +27,19 @@ export function DashboardMilestones() {
             {milestones.slice(0, 3).map((milestone) => (
               <li
                 key={milestone.id}
-                className="rounded-base border-2 border-border bg-secondary-background p-3"
+                className={cn(
+                  'rounded-base border-2 border-border bg-secondary-background p-3',
+                  stretchedLinkRowClass,
+                )}
               >
-                <p className="font-heading">{milestone.exerciseName}</p>
+                <Link
+                  to="/exercises/$exerciseId"
+                  params={{ exerciseId: milestone.exerciseId }}
+                  hash={`milestone-${milestone.id}`}
+                  className={cn('font-heading', stretchedLinkClass)}
+                >
+                  {milestone.exerciseName}
+                </Link>
                 <p className="text-sm tabular-nums">
                   {formatLift(milestone, unit)}
                 </p>

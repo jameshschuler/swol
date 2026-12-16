@@ -4,9 +4,19 @@ import { GoalForm } from '#/components/goals/GoalForm'
 import { GoalList } from '#/components/goals/GoalList'
 import { FormSheet } from '#/components/shared/FormSheet'
 import { PageHeader } from '#/components/shared/PageHeader'
+import { PageLoadError } from '#/components/shared/PageLoadError'
 import { Button } from '#/components/ui/button'
+import { goalsQuery, meQuery, milestonesQuery } from '#/lib/queries'
 
 export const Route = createFileRoute('/_app/goals')({
+  loader: ({ context: { queryClient } }) =>
+    Promise.all([
+      queryClient.query({ ...meQuery, staleTime: 'static' }),
+      queryClient.query({ ...goalsQuery, staleTime: 'static' }),
+      queryClient.query({ ...milestonesQuery, staleTime: 'static' }),
+    ]),
+  pendingComponent: () => <p>Loading…</p>,
+  errorComponent: PageLoadError,
   component: Goals,
 })
 

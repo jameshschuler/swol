@@ -25,6 +25,7 @@ export function meetsGoal(
 
 export interface GoalProgress {
   best: Milestone | null
+  startKg: number
   remainingKg: number
   hitBy: Milestone | null
   completedBy: Milestone | null
@@ -49,10 +50,14 @@ export function goalProgress(
         : first,
     null,
   )
+  const setAt = Date.parse(goal.createdAt)
+  const startKg = attempts
+    .filter((m) => Date.parse(m.achievedAt) < setAt)
+    .reduce((top, m) => Math.max(top, m.weightKg), 0)
   const remainingKg = Math.max(0, goal.targetWeightKg - (best?.weightKg ?? 0))
   const completedBy =
     milestones.find((m) => m.id === goal.completedMilestoneId) ?? null
-  return { best, remainingKg, hitBy, completedBy }
+  return { best, startKg, remainingKg, hitBy, completedBy }
 }
 
 export function goalStatus(
@@ -72,8 +77,11 @@ export function goalStatus(
 }
 
 export function goalPercent(goal: Goal, progress: GoalProgress): number {
-  const bestKg = progress.best?.weightKg ?? 0
-  return Math.min(100, Math.floor((bestKg / goal.targetWeightKg) * 100))
+  if (progress.hitBy) {
+    return 100
+  }
+  const gainedKg = (progress.best?.weightKg ?? 0) - progress.startKg
+  return Math.floor((gainedKg / (goal.targetWeightKg - progress.startKg)) * 100)
 }
 
 export interface GoalWithProgress {

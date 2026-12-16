@@ -9,10 +9,7 @@ const labels: Record<SessionStatus, string> = {
 
 export function SessionStatusBadge({ status }: { status: SessionStatus }) {
   return (
-    <Badge
-      variant={status === 'active' ? 'default' : 'neutral'}
-      className={status === 'active' ? 'bg-main text-main-foreground' : ''}
-    >
+    <Badge variant={status === 'active' ? 'main' : 'neutral'}>
       {labels[status]}
     </Badge>
   )

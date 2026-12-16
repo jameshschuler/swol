@@ -104,6 +104,7 @@ describe('goalProgress', () => {
   it('is empty with no lifts for the exercise', () => {
     expect(goalProgress(goal(), [lift('x', 200, 5, 1, 'squat')])).toEqual({
       best: null,
+      startKg: 0,
       remainingKg: 100,
       hitBy: null,
       completedBy: null,
@@ -223,14 +224,29 @@ describe('goalStatus', () => {
 })
 
 describe('goalPercent', () => {
-  it('compares the best qualifying lift to the target', () => {
+  const setOnDay5 = { createdAt: '2026-10-05T12:00:00Z' }
+
+  it('measures from zero when nothing was lifted before the goal', () => {
     const target = goal({ targetWeightKg: 120 })
     expect(goalPercent(target, goalProgress(target, [lift('a', 90, 3)]))).toBe(
       75,
     )
   })
 
-  it('is zero with no qualifying lifts', () => {
+  it('measures from the best lift before the goal was set', () => {
+    const target = goal({ ...setOnDay5, targetWeightKg: 100 })
+    const lifts = [lift('before', 80, 3, 1), lift('after', 90, 3, 7)]
+    expect(goalPercent(target, goalProgress(target, lifts))).toBe(50)
+  })
+
+  it('is zero with no progress since the goal was set', () => {
+    const target = goal({ ...setOnDay5, targetWeightKg: 100 })
+    expect(
+      goalPercent(target, goalProgress(target, [lift('before', 80, 3, 1)])),
+    ).toBe(0)
+  })
+
+  it('ignores lifts with too few reps', () => {
     const target = goal({ targetReps: 5 })
     expect(goalPercent(target, goalProgress(target, [lift('a', 90, 3)]))).toBe(
       0,
@@ -244,11 +260,37 @@ describe('goalPercent', () => {
     ).toBe(99)
   })
 
-  it('caps at 100 once a lift passes the target', () => {
+  it('is 100 when the goal was already met before it was set', () => {
+    const target = goal({ ...setOnDay5, targetWeightKg: 100 })
+    expect(
+      goalPercent(target, goalProgress(target, [lift('before', 105, 3, 1)])),
+    ).toBe(100)
+  })
+
+  it('is 100 once a lift meets the target', () => {
     const target = goal({ targetWeightKg: 100 })
     expect(goalPercent(target, goalProgress(target, [lift('a', 120, 3)]))).toBe(
       100,
     )
+  })
+})
+
+describe('goalProgress startKg', () => {
+  it('takes the heaviest qualifying lift before the goal was set', () => {
+    const target = goal({ createdAt: '2026-10-05T12:00:00Z' })
+    const lifts = [
+      lift('light', 70, 3, 1),
+      lift('heavy', 85, 3, 2),
+      lift('single', 95, 1, 3),
+      lift('later', 90, 3, 7),
+    ]
+    expect(goalProgress(target, lifts).startKg).toBe(85)
+  })
+
+  it('counts a lift at the moment the goal was set as progress, not the start', () => {
+    const target = goal({ createdAt: '2026-10-05T12:00:00Z' })
+    const sameMoment = { ...lift('now', 90, 3), achievedAt: target.createdAt }
+    expect(goalProgress(target, [sameMoment]).startKg).toBe(0)
   })
 })
 
