@@ -3,7 +3,7 @@ module github.com/jamesschuler/swol/v2/api
 go 1.26.0
 
 require (
-	github.com/anthropics/anthropic-sdk-go/v2 v2.20.0
+	github.com/anthropics/anthropic-sdk-go/v2 v2.21.0
 	github.com/go-chi/chi/v5 v5.5.0
 	github.com/go-chi/cors v1.2.2
 	github.com/google/uuid v1.6.0
