@@ -190,12 +190,6 @@ export function personalRecords(
   return records
 }
 
-export function currentRecords(variation: ExerciseMilestones): Milestone[] {
-  return variation.milestones.filter((milestone) =>
-    variation.records.has(milestone.id),
-  )
-}
-
 export function groupByExercise(milestones: Milestone[]): ExerciseMilestones[] {
   const groups = new Map<string, ExerciseMilestones>()
   for (const milestone of milestones) {
@@ -223,34 +217,26 @@ export function groupByExercise(milestones: Milestone[]): ExerciseMilestones[] {
   )
 }
 
-export interface BaseExerciseMilestones {
-  baseExerciseId: string
-  baseExerciseName: string
-  base: ExerciseMilestones | null
-  variations: ExerciseMilestones[]
+export function latestMilestone(variation: ExerciseMilestones): Milestone {
+  return variation.milestones.reduce((latest, milestone) =>
+    isFirst(latest, milestone) ? milestone : latest,
+  )
 }
 
-export function groupByBaseExercise(
-  milestones: Milestone[],
-): BaseExerciseMilestones[] {
-  const groups = new Map<string, BaseExerciseMilestones>()
-  for (const variation of groupByExercise(milestones)) {
-    const [first] = variation.milestones
-    const baseExerciseId = first.baseExerciseId ?? first.exerciseId
-    const group = groups.get(baseExerciseId) ?? {
-      baseExerciseId,
-      baseExerciseName: first.baseExerciseName ?? first.exerciseName,
-      base: null,
-      variations: [],
-    }
-    if (variation.exerciseId === baseExerciseId) {
-      group.base = variation
-    } else {
-      group.variations.push(variation)
-    }
-    groups.set(baseExerciseId, group)
-  }
-  return [...groups.values()].sort((a, b) =>
-    a.baseExerciseName.localeCompare(b.baseExerciseName),
+export function byLatestMilestone(
+  variations: ExerciseMilestones[],
+): ExerciseMilestones[] {
+  return [...variations].sort((a, b) =>
+    isFirst(latestMilestone(a), latestMilestone(b)) ? 1 : -1,
+  )
+}
+
+export function searchExercises(
+  variations: ExerciseMilestones[],
+  query: string,
+): ExerciseMilestones[] {
+  const needle = query.trim().toLowerCase()
+  return variations.filter(({ exerciseName }) =>
+    exerciseName.toLowerCase().includes(needle),
   )
 }

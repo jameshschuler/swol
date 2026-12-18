@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   formatClock,
+  formatCount,
   formatDate,
   formatDuration,
   formatHours,
@@ -9,7 +10,6 @@ import {
   formatShortDateWithYear,
   formatShortProgramDay,
   formatWeekdayName,
-  formatWeeks,
 } from './format'
 
 describe('formatClock', () => {
@@ -49,13 +49,14 @@ describe('formatHours', () => {
   })
 })
 
-describe('formatWeeks', () => {
+describe('formatCount', () => {
   it.each([
-    [0, '0 weeks'],
-    [1, '1 week'],
-    [26, '26 weeks'],
-  ])('formats %i as %s', (count, expected) => {
-    expect(formatWeeks(count)).toBe(expected)
+    [0, 'milestone', '0 milestones'],
+    [1, 'milestone', '1 milestone'],
+    [12, 'visit', '12 visits'],
+    [1250, 'visit', '1,250 visits'],
+  ])('formats %i %s', (count, word, expected) => {
+    expect(formatCount(count, word)).toBe(expected)
   })
 })
 

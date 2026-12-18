@@ -3,7 +3,7 @@
 ## Smaller tasks
 
 - [ ] Write a short overview of each part of the system (web, API, database, Supabase auth, Render) and how they connect.
-- [ ] Dashboard: move "Recent milestones" up, right under the current session card and above the week. Goals keep their own card below.
+- [x] Dashboard: move "Recent milestones" up, right under the current session card and above the week. Goals keep their own card below.
 - [x] Add an exercise from the exercises page. Today the only way is "+ New exercise" inside the milestone or goal form, and the empty state says so. Put a "New exercise" button in the page header that opens `NewExerciseForm` in a `FormSheet`, and change the empty-state copy.
 
 - [ ] Move the SBD and weightlifting totals (`TotalsSection`) off the milestones page. Decide where they go: the stats page or their own page.
@@ -29,11 +29,7 @@
 
 ### Page with 10+ exercises
 
-Every base exercise gets a card with every milestone under it, so the page turns into a long scroll.
-
-- Make the page an index: one compact row per base exercise with the best lift, milestone count and last date. The row links to the exercise page, which already shows the full history.
-- Sort by most recent milestone. Add a search box that filters by exercise name.
-- "Log milestone" stays at the top.
+- [x] One row per exercise with the best lift, milestone count and last date, linking to the exercise page. Sorted by most recent milestone, with a search box. Variations get their own row, since the exercise page only shows that exercise.
 
 ### Exercise picker order
 

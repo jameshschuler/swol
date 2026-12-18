@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import {
+  formatCount,
   formatDuration,
   formatHours,
   formatShortDate,
   formatShortMonth,
   formatWeekdayName,
-  formatWeeks,
 } from '#/lib/format'
 import { legacyCheckInsQuery, sessionsQuery } from '#/lib/queries'
 import {
@@ -53,8 +53,14 @@ export function StatsView() {
           label="Visits per week (all time)"
           value={lifetimeVisitsPerWeek(days, now).toFixed(1)}
         />
-        <StatTile label="Current streak" value={formatWeeks(streaks.current)} />
-        <StatTile label="Longest streak" value={formatWeeks(streaks.longest)} />
+        <StatTile
+          label="Current streak"
+          value={formatCount(streaks.current, 'week')}
+        />
+        <StatTile
+          label="Longest streak"
+          value={formatCount(streaks.longest, 'week')}
+        />
         <StatTile
           label="Time trained"
           value={formatHours(workouts.totalSeconds)}

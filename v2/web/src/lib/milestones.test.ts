@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   bestOneRepMax,
-  currentRecords,
   describeOneRepMax,
   displayWeight,
   draftFromMilestone,
@@ -10,13 +9,15 @@ import {
   formatLift,
   formatLiftWithRpe,
   formatRpe,
-  groupByBaseExercise,
+  byLatestMilestone,
   groupByExercise,
   isCompleteMilestone,
   isLift,
+  latestMilestone,
   oneRepMax,
   oneRepMaxHistory,
   personalRecords,
+  searchExercises,
 } from './milestones'
 import { kgPerLb } from './units'
 import type { Milestone } from '#/types/api'
@@ -326,69 +327,6 @@ describe('isLift', () => {
   })
 })
 
-describe('groupByBaseExercise', () => {
-  const bench = { exerciseId: 'bench', exerciseName: 'Bench Press' }
-  const paused = {
-    exerciseId: 'paused',
-    exerciseName: 'Paused Bench Press',
-    baseExerciseId: 'bench',
-    baseExerciseName: 'Bench Press',
-  }
-  const incline = {
-    exerciseId: 'incline',
-    exerciseName: 'Incline Bench Press',
-    baseExerciseId: 'bench',
-    baseExerciseName: 'Bench Press',
-  }
-
-  it('is empty when there are no milestones', () => {
-    expect(groupByBaseExercise([])).toEqual([])
-  })
-
-  it('puts variations under their base exercise', () => {
-    const [group] = groupByBaseExercise([
-      milestone({ id: 'p1', ...paused }),
-      milestone({ id: 'i1', ...incline }),
-      milestone({ id: 'b1', ...bench }),
-    ])
-    expect(group.baseExerciseName).toBe('Bench Press')
-    expect(group.base?.exerciseId).toBe('bench')
-    expect(group.variations.map((v) => v.exerciseName)).toEqual([
-      'Incline Bench Press',
-      'Paused Bench Press',
-    ])
-  })
-
-  it('groups a variation even with no milestones for the base', () => {
-    const groups = groupByBaseExercise([milestone({ id: 'p1', ...paused })])
-    expect(groups).toHaveLength(1)
-    expect(groups[0].baseExerciseId).toBe('bench')
-    expect(groups[0].baseExerciseName).toBe('Bench Press')
-    expect(groups[0].base).toBeNull()
-    expect(groups[0].variations.map((v) => v.exerciseId)).toEqual(['paused'])
-  })
-
-  it('keeps bests and records separate for each variation', () => {
-    const [group] = groupByBaseExercise([
-      milestone({ id: 'b1', ...bench, weightKg: 140 }),
-      milestone({ id: 'p1', ...paused, weightKg: 130 }),
-    ])
-    expect(group.base?.best.id).toBe('b1')
-    expect(group.variations[0].best.id).toBe('p1')
-  })
-
-  it('sorts lifts by base name', () => {
-    const groups = groupByBaseExercise([
-      milestone({ id: 's1' }),
-      milestone({ id: 'p1', ...paused }),
-    ])
-    expect(groups.map((g) => g.baseExerciseName)).toEqual([
-      'Bench Press',
-      'Squat',
-    ])
-  })
-})
-
 describe('oneRepMax', () => {
   it('is the weight itself for a single', () => {
     expect(oneRepMax(milestone({ weight: 140, weightKg: 140 }), 'kg')).toBe(140)
@@ -464,19 +402,88 @@ describe('bestOneRepMax', () => {
   })
 })
 
-describe('currentRecords', () => {
-  it('keeps only lifts no other lift beats, in the given order', () => {
+describe('latestMilestone', () => {
+  it('picks the most recent lift', () => {
     const [squat] = groupByExercise([
-      milestone({ id: '265x8', weight: 265, weightKg: 120, reps: 8 }),
-      milestone({ id: '185x8', weight: 185, weightKg: 84, reps: 8 }),
-      milestone({ id: '225x5', weight: 225, weightKg: 102, reps: 5 }),
-      milestone({ id: '275x3', weight: 275, weightKg: 125, reps: 3 }),
+      milestone({ id: 'old', achievedAt: '2026-09-01T12:00:00Z' }),
+      milestone({ id: 'new', achievedAt: '2026-11-01T12:00:00Z' }),
+      milestone({ id: 'mid', achievedAt: '2026-10-01T12:00:00Z' }),
     ])
-    expect(currentRecords(squat).map((m) => m.id)).toEqual(['265x8', '275x3'])
+    expect(latestMilestone(squat).id).toBe('new')
   })
 
-  it('keeps a lone lift', () => {
-    const [squat] = groupByExercise([milestone({ id: 'only' })])
-    expect(currentRecords(squat).map((m) => m.id)).toEqual(['only'])
+  it('picks the later id on the same moment', () => {
+    const [squat] = groupByExercise([
+      milestone({ id: 'b' }),
+      milestone({ id: 'a' }),
+    ])
+    expect(latestMilestone(squat).id).toBe('b')
+  })
+})
+
+describe('byLatestMilestone', () => {
+  const groups = groupByExercise([
+    milestone({ id: 's', achievedAt: '2026-09-01T12:00:00Z' }),
+    milestone({
+      id: 'b',
+      exerciseId: 'bench',
+      exerciseName: 'Bench Press',
+      achievedAt: '2026-11-01T12:00:00Z',
+    }),
+    milestone({
+      id: 'd',
+      exerciseId: 'deadlift',
+      exerciseName: 'Deadlift',
+      achievedAt: '2026-10-01T12:00:00Z',
+    }),
+  ])
+
+  it('puts the exercise with the newest lift first', () => {
+    expect(byLatestMilestone(groups).map((g) => g.exerciseId)).toEqual([
+      'bench',
+      'deadlift',
+      'squat',
+    ])
+  })
+
+  it('puts the later id first when the latest lifts share a moment', () => {
+    const tied = groupByExercise([
+      milestone({ id: 'a', exerciseId: 'bench', exerciseName: 'Bench Press' }),
+      milestone({ id: 'b' }),
+    ])
+    expect(byLatestMilestone(tied).map((g) => g.exerciseId)).toEqual([
+      'squat',
+      'bench',
+    ])
+  })
+
+  it('is empty with no exercises', () => {
+    expect(byLatestMilestone([])).toEqual([])
+  })
+})
+
+describe('searchExercises', () => {
+  const groups = groupByExercise([
+    milestone({ id: 's' }),
+    milestone({ id: 'b', exerciseId: 'bench', exerciseName: 'Bench Press' }),
+    milestone({
+      id: 'p',
+      exerciseId: 'paused',
+      exerciseName: 'Paused Bench Press',
+    }),
+  ])
+  const names = (query: string) =>
+    searchExercises(groups, query).map((g) => g.exerciseName)
+
+  it('matches any part of the name, ignoring case and spaces around it', () => {
+    expect(names('  BENCH ')).toEqual(['Bench Press', 'Paused Bench Press'])
+  })
+
+  it.each(['', '   '])('keeps every exercise for the search %j', (query) => {
+    expect(names(query)).toHaveLength(3)
+  })
+
+  it('is empty when nothing matches', () => {
+    expect(names('curl')).toEqual([])
   })
 })

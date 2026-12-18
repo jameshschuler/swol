@@ -4,7 +4,10 @@ import { formatGoalTarget } from '#/lib/goals'
 import type { GoalWithProgress } from '#/lib/goals'
 import type { WeightUnit } from '#/types/api'
 import { cn } from '#/lib/utils'
-import { stretchedLinkClass, stretchedLinkRowClass } from './dashboard-styles'
+import {
+  stretchedLinkClass,
+  stretchedLinkRowClass,
+} from '#/components/shared/stretched-link-styles'
 
 export function DashboardGoalRow({
   goal,

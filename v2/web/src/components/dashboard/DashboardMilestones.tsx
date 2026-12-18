@@ -5,7 +5,10 @@ import { formatDate } from '#/lib/format'
 import { formatLift } from '#/lib/milestones'
 import { meQuery, milestonesQuery } from '#/lib/queries'
 import { cn } from '#/lib/utils'
-import { stretchedLinkClass, stretchedLinkRowClass } from './dashboard-styles'
+import {
+  stretchedLinkClass,
+  stretchedLinkRowClass,
+} from '#/components/shared/stretched-link-styles'
 import { DashboardCardLink } from './DashboardCardLink'
 
 export function DashboardMilestones() {
