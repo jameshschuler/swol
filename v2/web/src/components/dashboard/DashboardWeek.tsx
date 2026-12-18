@@ -8,7 +8,7 @@ import {
   CardTitle,
 } from '#/components/ui/card'
 import { localDateKey } from '#/lib/dates'
-import { formatShortWeekday, formatWeeks } from '#/lib/format'
+import { formatCount, formatShortWeekday } from '#/lib/format'
 import { legacyCheckInsQuery, sessionsQuery } from '#/lib/queries'
 import {
   heatmapWeeks,
@@ -32,7 +32,7 @@ export function DashboardWeek() {
       <CardHeader>
         <CardTitle>This week</CardTitle>
         <CardAction className="text-sm">
-          Streak: {formatWeeks(streak)}
+          Streak: {formatCount(streak, 'week')}
         </CardAction>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">

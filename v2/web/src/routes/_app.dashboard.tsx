@@ -37,11 +37,9 @@ function Dashboard() {
       <PageHeader title="Dashboard" description="Your training at a glance." />
       <div className="flex flex-col gap-6">
         <CurrentSession />
+        <DashboardMilestones />
         <DashboardWeek />
-        <div className="grid gap-6 md:grid-cols-2">
-          <DashboardGoals />
-          <DashboardMilestones />
-        </div>
+        <DashboardGoals />
       </div>
     </>
   )

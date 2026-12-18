@@ -50,8 +50,8 @@ export function formatShortMonth(date: Date): string {
   return date.toLocaleDateString(undefined, { month: 'short' })
 }
 
-export function formatWeeks(count: number): string {
-  return `${count} ${count === 1 ? 'week' : 'weeks'}`
+export function formatCount(count: number, word: string): string {
+  return `${count.toLocaleString('en-US')} ${word}${count === 1 ? '' : 's'}`
 }
 
 export function formatWeekdayName(weekday: number): string {

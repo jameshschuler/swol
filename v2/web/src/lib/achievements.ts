@@ -1,4 +1,5 @@
 import { addDays, dateFromKey, localDateKey, startOfWeek } from './dates'
+import { formatCount } from './format'
 import { goalLadders } from './goals'
 import { displayWeight, isLift } from './milestones'
 import { elapsedSeconds } from './sessions'
@@ -76,10 +77,6 @@ const byTime = (a: Date, b: Date) => a.getTime() - b.getTime()
 
 function nth(dates: Date[], n: number): Date | null {
   return [...dates].sort(byTime)[n - 1] ?? null
-}
-
-function plural(count: number, word: string): string {
-  return `${count.toLocaleString('en-US')} ${word}${count === 1 ? '' : 's'}`
 }
 
 const slug = (text: string) => text.toLowerCase().replaceAll(' ', '-')
@@ -285,11 +282,14 @@ export function achievements(
       title: 'Visits',
       description: 'Go to the gym. Each day you go counts once.',
       tiers: visitCounts.map((count) => ({
-        label: plural(count, 'visit'),
+        label: formatCount(count, 'visit'),
         target: count,
         unlockedAt: days[count - 1] ? dateFromKey(days[count - 1]) : null,
       })),
-      progress: { current: days.length, label: plural(days.length, 'visit') },
+      progress: {
+        current: days.length,
+        label: formatCount(days.length, 'visit'),
+      },
     },
     {
       code: 'streak',
@@ -297,13 +297,13 @@ export function achievements(
       title: 'Weekly streak',
       description: 'Go at least once a week, weeks in a row.',
       tiers: streakWeeks.map((weeks) => ({
-        label: plural(weeks, 'week'),
+        label: formatCount(weeks, 'week'),
         target: weeks,
         unlockedAt: streakReachedAt(days, weeks),
       })),
       progress: {
         current: longestStreak,
-        label: `Longest: ${plural(longestStreak, 'week')}`,
+        label: `Longest: ${formatCount(longestStreak, 'week')}`,
       },
     },
     {
@@ -312,20 +312,20 @@ export function achievements(
       title: 'Time trained',
       description: 'The time across all your workouts, added up.',
       tiers: hoursTrained.map((hours) => ({
-        label: plural(hours, 'hour'),
+        label: formatCount(hours, 'hour'),
         target: hours * 60,
         unlockedAt: hoursReachedAt(workouts, hours),
       })),
       progress: {
         current: minutesTrained,
-        label: plural(Math.floor(minutesTrained / 60), 'hour'),
+        label: formatCount(Math.floor(minutesTrained / 60), 'hour'),
       },
     },
     oneTier({
       code: 'comeback',
       group: 'Showing up',
       title: 'Comeback',
-      description: `Come back after ${plural(comebackDays / 7, 'week')} or more off.`,
+      description: `Come back after ${formatCount(comebackDays / 7, 'week')} or more off.`,
       target: 1,
       unlockedAt: comebackAt(days),
     }),
@@ -338,19 +338,19 @@ export function achievements(
       unlockedAt: yearOfIronAt(days),
       progress: {
         current: bestYear,
-        label: `Best year: ${plural(bestYear, 'visit')}`,
+        label: `Best year: ${formatCount(bestYear, 'visit')}`,
       },
     }),
     oneTier({
       code: 'long-haul',
       group: 'Showing up',
       title: 'Long haul',
-      description: `Log a single workout of ${plural(longHaulMinutes / 60, 'hour')} or more.`,
+      description: `Log a single workout of ${formatCount(longHaulMinutes / 60, 'hour')} or more.`,
       target: longHaulMinutes,
       unlockedAt: longHaulAt(workouts),
       progress: {
         current: longestWorkout,
-        label: `Longest: ${plural(Math.floor(longestWorkout), 'minute')}`,
+        label: `Longest: ${formatCount(Math.floor(longestWorkout), 'minute')}`,
       },
     }),
     {
@@ -411,13 +411,13 @@ export function achievements(
       title: 'All-rounder',
       description: 'Log milestones on different exercises.',
       tiers: allRounderExercises.map((count) => ({
-        label: plural(count, 'exercise'),
+        label: formatCount(count, 'exercise'),
         target: count,
         unlockedAt: distinctExercisesAt(milestones, count),
       })),
       progress: {
         current: exercisesLogged,
-        label: plural(exercisesLogged, 'exercise'),
+        label: formatCount(exercisesLogged, 'exercise'),
       },
     },
     oneTier({
@@ -435,7 +435,7 @@ export function achievements(
       title: 'Milestones',
       description: 'Log your personal records.',
       tiers: milestoneCounts.map((count) => ({
-        label: plural(count, 'milestone'),
+        label: formatCount(count, 'milestone'),
         target: count,
         unlockedAt: nth(
           milestones.map((m) => new Date(m.achievedAt)),
@@ -444,7 +444,7 @@ export function achievements(
       })),
       progress: {
         current: milestones.length,
-        label: plural(milestones.length, 'milestone'),
+        label: formatCount(milestones.length, 'milestone'),
       },
     },
     {
@@ -453,13 +453,13 @@ export function achievements(
       title: 'Goals done',
       description: 'Complete the goals you set.',
       tiers: goalsDoneCounts.map((count) => ({
-        label: plural(count, 'goal'),
+        label: formatCount(count, 'goal'),
         target: count,
         unlockedAt: nth(goalsDone, count),
       })),
       progress: {
         current: goalsDone.length,
-        label: plural(goalsDone.length, 'goal'),
+        label: formatCount(goalsDone.length, 'goal'),
       },
     },
     oneTier({

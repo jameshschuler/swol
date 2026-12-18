@@ -4,7 +4,7 @@ import { ConfirmDialog } from '#/components/shared/ConfirmDialog'
 import { FormSheet } from '#/components/shared/FormSheet'
 import { Button } from '#/components/ui/button'
 import { useDeleteProgram } from '#/hooks/useProgramMutations'
-import { formatWeeks } from '#/lib/format'
+import { formatCount } from '#/lib/format'
 import type { Program } from '#/types/api'
 import { ProgramForm } from './ProgramForm'
 
@@ -28,8 +28,8 @@ export function ProgramRow({
           {program.name}
         </Link>
         <p className="text-sm tabular-nums">
-          {formatWeeks(program.weeks)} · {program.daysPerWeek} days a week ·{' '}
-          {visits} {visits === 1 ? 'visit' : 'visits'} tagged
+          {formatCount(program.weeks, 'week')} · {program.daysPerWeek} days a
+          week · {visits} {visits === 1 ? 'visit' : 'visits'} tagged
         </p>
       </div>
       <div className="flex shrink-0 gap-2">
