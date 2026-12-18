@@ -6,7 +6,7 @@
 - [x] Dashboard: move "Recent milestones" up, right under the current session card and above the week. Goals keep their own card below.
 - [x] Add an exercise from the exercises page. Today the only way is "+ New exercise" inside the milestone or goal form, and the empty state says so. Put a "New exercise" button in the page header that opens `NewExerciseForm` in a `FormSheet`, and change the empty-state copy.
 
-- [ ] Move the SBD and weightlifting totals (`TotalsSection`) off the milestones page. Decide where they go: the stats page or their own page.
+- [x] Move the SBD and weightlifting totals (`TotalsSection`) off the milestones page, to the bottom of the stats page.
 
 ## Repo settings
 
@@ -33,8 +33,7 @@
 
 ### Exercise picker order
 
-- In the milestone and goal forms, show a "Most used" group first (top 5 by milestone count), then every exercise A–Z. The editing milestone's own exercise stays selectable as it is now.
-- Counting goes in `src/lib/exercises.ts` next to `exerciseUsage`, with tests for ties and no history.
+- [x] The milestone and goal forms show "Most used" first (top 5 by milestone count, ties by name), then "Other exercises" A–Z.
 
 ## Exercises
 

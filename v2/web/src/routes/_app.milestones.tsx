@@ -3,7 +3,6 @@ import { LogMilestoneButton } from '#/components/milestones/LogMilestoneButton'
 import { MilestoneIndex } from '#/components/milestones/MilestoneIndex'
 import { PageHeader } from '#/components/shared/PageHeader'
 import { PageLoadError } from '#/components/shared/PageLoadError'
-import { TotalsSection } from '#/components/totals/TotalsSection'
 import { meQuery, milestonesQuery } from '#/lib/queries'
 
 export const Route = createFileRoute('/_app/milestones')({
@@ -31,10 +30,7 @@ function Milestones() {
         description="Your personal records."
         action={<LogMilestoneButton />}
       />
-      <div className="flex flex-col gap-6">
-        <TotalsSection />
-        <MilestoneIndex />
-      </div>
+      <MilestoneIndex />
     </>
   )
 }

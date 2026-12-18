@@ -3,13 +3,16 @@ import { Label } from '#/components/ui/label'
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from '#/components/ui/select'
-import { pickableExercises } from '#/lib/exercises'
-import { exercisesQuery } from '#/lib/queries'
-import { newExerciseId } from './exercise-constants'
+import { pickableExercises, pickerGroups } from '#/lib/exercises'
+import { exercisesQuery, milestonesQuery } from '#/lib/queries'
+import { ExerciseOptions } from './ExerciseOptions'
+import { mostUsedLimit, newExerciseId } from './exercise-constants'
 import { NewExerciseForm } from './NewExerciseForm'
 
 export function ExerciseField({
@@ -22,7 +25,9 @@ export function ExerciseField({
   onChange: (exerciseId: string) => void
 }) {
   const { data = [] } = useQuery(exercisesQuery)
+  const { data: milestones = [] } = useQuery(milestonesQuery)
   const exercises = pickableExercises(data, value)
+  const { mostUsed, rest } = pickerGroups(exercises, milestones, mostUsedLimit)
   const labels: Record<string, string> = {
     ...Object.fromEntries(
       exercises.map((exercise) => [exercise.id, exercise.name]),
@@ -45,11 +50,24 @@ export function ExerciseField({
           <SelectValue placeholder="Choose an exercise" />
         </SelectTrigger>
         <SelectContent>
-          {exercises.map((exercise) => (
-            <SelectItem key={exercise.id} value={exercise.id}>
-              {exercise.name}
-            </SelectItem>
-          ))}
+          {mostUsed.length > 0 && (
+            <SelectGroup>
+              <SelectLabel className="font-heading text-xs">
+                Most used
+              </SelectLabel>
+              <ExerciseOptions exercises={mostUsed} />
+            </SelectGroup>
+          )}
+          {rest.length > 0 && (
+            <SelectGroup>
+              {mostUsed.length > 0 && (
+                <SelectLabel className="font-heading text-xs">
+                  Other exercises
+                </SelectLabel>
+              )}
+              <ExerciseOptions exercises={rest} />
+            </SelectGroup>
+          )}
           <SelectItem value={newExerciseId}>+ New exercise</SelectItem>
         </SelectContent>
       </Select>
