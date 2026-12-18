@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useSuspenseQuery } from '@tanstack/react-query'
 import {
   formatCount,
   formatDuration,
@@ -27,22 +27,13 @@ import { YearStats } from './YearStats'
 const weeksShown = 12
 
 export function StatsView() {
-  const sessions = useQuery(sessionsQuery)
-  const legacyCheckIns = useQuery(legacyCheckInsQuery)
-  const error = sessions.error ?? legacyCheckIns.error
-
-  if (error) {
-    return <p className="text-danger">{error.message}</p>
-  }
-  if (!sessions.data || !legacyCheckIns.data) {
-    return <p>Loading…</p>
-  }
-
+  const { data: sessions } = useSuspenseQuery(sessionsQuery)
+  const { data: legacyCheckIns } = useSuspenseQuery(legacyCheckInsQuery)
   const now = new Date()
-  const days = visitDays(sessions.data, legacyCheckIns.data)
+  const days = visitDays(sessions, legacyCheckIns)
   const totals = visitTotals(days, now)
   const streaks = weekStreaks(days, now)
-  const workouts = workoutTotals(sessions.data, now.getTime())
+  const workouts = workoutTotals(sessions, now.getTime())
 
   return (
     <div className="flex flex-col gap-6">
@@ -104,7 +95,7 @@ export function StatsView() {
         <BarChartCard
           title="Workout length (last 20)"
           valueLabel="Minutes"
-          data={recentWorkoutLengths(sessions.data, now.getTime(), 20).map(
+          data={recentWorkoutLengths(sessions, now.getTime(), 20).map(
             (workout) => ({
               label: formatShortDate(workout.start),
               value: workout.minutes,

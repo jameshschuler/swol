@@ -6,6 +6,7 @@ import {
   hiddenLast,
   ownExercises,
   pickableExercises,
+  pickerGroups,
   sharedExercises,
 } from './exercises'
 import type { Exercise, Goal, Milestone } from '#/types/api'
@@ -93,6 +94,61 @@ describe('pickableExercises', () => {
 
   it('is empty when there are no exercises', () => {
     expect(pickableExercises([], null)).toEqual([])
+  })
+})
+
+describe('pickerGroups', () => {
+  const lifts = (...exerciseIds: string[]) =>
+    exerciseIds.map((exerciseId) => ({ exerciseId }) as Milestone)
+  const names = (exercises: Exercise[]) => exercises.map(({ name }) => name)
+
+  it('puts the most logged exercises first and the rest A to Z', () => {
+    const groups = pickerGroups(
+      [squat, front, hack, pin],
+      lifts('pin', 'hack', 'pin'),
+      5,
+    )
+    expect(names(groups.mostUsed)).toEqual(['Pin Squat', 'Hack Squat'])
+    expect(names(groups.rest)).toEqual(['Front Squat', 'Squat'])
+  })
+
+  it('breaks ties by name', () => {
+    const groups = pickerGroups([squat, hack, front], lifts('squat', 'hack'), 5)
+    expect(names(groups.mostUsed)).toEqual(['Hack Squat', 'Squat'])
+  })
+
+  it('orders exercises with the same name by id', () => {
+    const mine = exercise({ id: 'b-mine', userId: 'u1' })
+    const shared = exercise({ id: 'a-shared' })
+    expect(pickerGroups([mine, shared], [], 5).rest).toEqual([shared, mine])
+  })
+
+  it('keeps only the limit, leaving the others in the rest', () => {
+    const groups = pickerGroups(
+      [squat, front, hack],
+      lifts('squat', 'front', 'front', 'hack'),
+      1,
+    )
+    expect(names(groups.mostUsed)).toEqual(['Front Squat'])
+    expect(names(groups.rest)).toEqual(['Hack Squat', 'Squat'])
+  })
+
+  it('has no most used group with no history', () => {
+    expect(pickerGroups([squat, hack], [], 5)).toEqual({
+      mostUsed: [],
+      rest: [hack, squat],
+    })
+  })
+
+  it('ignores lifts of exercises not in the list', () => {
+    expect(pickerGroups([squat], lifts('dip'), 5).mostUsed).toEqual([])
+  })
+
+  it('is empty with no exercises', () => {
+    expect(pickerGroups([], lifts('squat'), 5)).toEqual({
+      mostUsed: [],
+      rest: [],
+    })
   })
 })
 
