@@ -14,7 +14,8 @@
 
 ## Recaps
 
-- [ ] Monthly and yearly recap: visits, streaks, milestones and PRs, goals hit, and total changes for the period.
+- [x] Monthly recap at `/recap`: visits, weeks with a visit, time trained, milestones and PRs, goals completed, and the SBD total change, with arrows between months.
+- [ ] Yearly recap, reusing the monthly pieces.
 - [ ] Maybe: an LLM-written summary of the recap or of any date range. Decide on the provider, what data gets sent, and the cost per summary before building it.
 
 ## Navigation

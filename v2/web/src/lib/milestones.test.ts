@@ -17,6 +17,7 @@ import {
   oneRepMax,
   oneRepMaxHistory,
   personalRecords,
+  recordsWhenSet,
   searchExercises,
 } from './milestones'
 import { kgPerLb } from './units'
@@ -485,5 +486,71 @@ describe('searchExercises', () => {
 
   it('is empty when nothing matches', () => {
     expect(names('curl')).toEqual([])
+  })
+})
+
+describe('recordsWhenSet', () => {
+  const ids = (milestones: Milestone[]) =>
+    [...recordsWhenSet(milestones)].sort()
+
+  it('counts lifts no earlier lift matched, even if later beaten', () => {
+    expect(
+      ids([
+        milestone({
+          id: 'first',
+          weightKg: 100,
+          achievedAt: '2026-09-01T12:00:00Z',
+        }),
+        milestone({
+          id: 'heavier',
+          weightKg: 110,
+          achievedAt: '2026-10-01T12:00:00Z',
+        }),
+        milestone({
+          id: 'lighter',
+          weightKg: 105,
+          achievedAt: '2026-11-01T12:00:00Z',
+        }),
+      ]),
+    ).toEqual(['first', 'heavier'])
+  })
+
+  it('counts more reps at the same weight', () => {
+    expect(
+      ids([
+        milestone({
+          id: 'single',
+          reps: 1,
+          achievedAt: '2026-09-01T12:00:00Z',
+        }),
+        milestone({
+          id: 'triple',
+          reps: 3,
+          achievedAt: '2026-10-01T12:00:00Z',
+        }),
+      ]),
+    ).toEqual(['single', 'triple'])
+  })
+
+  it('does not count repeating an earlier lift', () => {
+    expect(
+      ids([
+        milestone({ id: 'first', achievedAt: '2026-09-01T12:00:00Z' }),
+        milestone({ id: 'again', achievedAt: '2026-10-01T12:00:00Z' }),
+      ]),
+    ).toEqual(['first'])
+  })
+
+  it('keeps exercises apart', () => {
+    expect(
+      ids([
+        milestone({ id: 'squat', weightKg: 200 }),
+        milestone({ id: 'bench', exerciseId: 'bench', weightKg: 100 }),
+      ]),
+    ).toEqual(['bench', 'squat'])
+  })
+
+  it('is empty with no milestones', () => {
+    expect(ids([])).toEqual([])
   })
 })

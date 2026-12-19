@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   formatClock,
   formatCount,
+  formatSign,
+  truncateText,
   formatDate,
   formatDuration,
   formatHours,
@@ -46,6 +48,30 @@ describe('formatHours', () => {
     [3601, '1 h'],
   ])('formats %i seconds as %s', (seconds, expected) => {
     expect(formatHours(seconds)).toBe(expected)
+  })
+})
+
+describe('formatSign', () => {
+  it.each([
+    [3, '+'],
+    [-0.5, '−'],
+    [0, ''],
+  ])('signs %d as %j', (change, expected) => {
+    expect(formatSign(change)).toBe(expected)
+  })
+})
+
+describe('truncateText', () => {
+  it('keeps text that fits', () => {
+    expect(truncateText('Squat', 5)).toBe('Squat')
+  })
+
+  it('cuts long text to the limit with an ellipsis', () => {
+    expect(truncateText('Paused Bench Press', 10)).toBe('Paused Be…')
+  })
+
+  it('keeps empty text', () => {
+    expect(truncateText('', 5)).toBe('')
   })
 })
 

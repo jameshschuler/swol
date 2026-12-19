@@ -1,7 +1,14 @@
 import { useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Button } from '#/components/ui/button'
-import { formatMonth, groupByDay, localDateKey, monthGrid } from '#/lib/dates'
+import {
+  addMonths,
+  formatMonth,
+  groupByDay,
+  localDateKey,
+  monthGrid,
+  monthOf,
+} from '#/lib/dates'
 import { formatDate } from '#/lib/format'
 import type { HistoryItem } from '#/lib/history'
 import { cn } from '#/lib/utils'
@@ -11,17 +18,13 @@ const weekdays = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
 
 export function HistoryCalendar({ items }: { items: HistoryItem[] }) {
   const today = new Date()
-  const [month, setMonth] = useState({
-    year: today.getFullYear(),
-    month: today.getMonth(),
-  })
+  const [month, setMonth] = useState(monthOf(today))
   const [selected, setSelected] = useState<string | null>(localDateKey(today))
   const byDay = groupByDay(items, (item) => item.at)
   const selectedItems = selected ? (byDay.get(selected) ?? []) : []
 
   const shiftMonth = (by: number) => {
-    const next = new Date(month.year, month.month + by, 1)
-    setMonth({ year: next.getFullYear(), month: next.getMonth() })
+    setMonth(addMonths(month, by))
     setSelected(null)
   }
 
@@ -36,7 +39,7 @@ export function HistoryCalendar({ items }: { items: HistoryItem[] }) {
         >
           <ChevronLeft />
         </Button>
-        <p className="font-heading">{formatMonth(month.year, month.month)}</p>
+        <p className="font-heading">{formatMonth(month)}</p>
         <Button
           variant="neutral"
           size="icon-sm"

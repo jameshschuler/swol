@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
+  addMonths,
   dateFromKey,
+  isInMonth,
+  monthKey,
+  monthOf,
+  parseMonthKey,
   groupByDay,
   localDateKey,
   monthGrid,
@@ -68,5 +73,47 @@ describe('timeForDate', () => {
     expect(timeForDate('2026-10-01', now)).toBe(
       new Date(2026, 9, 1, 12).toISOString(),
     )
+  })
+})
+
+describe('addMonths', () => {
+  it.each([
+    [{ year: 2026, month: 10 }, 1, { year: 2026, month: 11 }],
+    [{ year: 2026, month: 11 }, 1, { year: 2027, month: 0 }],
+    [{ year: 2026, month: 0 }, -1, { year: 2025, month: 11 }],
+    [{ year: 2026, month: 5 }, 0, { year: 2026, month: 5 }],
+  ])('moves %o by %i', (month, by, expected) => {
+    expect(addMonths(month, by)).toEqual(expected)
+  })
+})
+
+describe('monthKey and parseMonthKey', () => {
+  it('pads the month and reads it back', () => {
+    expect(monthKey({ year: 2026, month: 0 })).toBe('2026-01')
+    expect(parseMonthKey('2026-01')).toEqual({ year: 2026, month: 0 })
+  })
+
+  it.each(['2026-13', '2026-00', '2026-1', 'november', ''])(
+    'rejects %j',
+    (key) => {
+      expect(parseMonthKey(key)).toBeNull()
+    },
+  )
+})
+
+describe('isInMonth', () => {
+  const november = { year: 2026, month: 10 }
+
+  it('uses the local date', () => {
+    expect(
+      isInMonth(new Date(2026, 10, 30, 23, 59).toISOString(), november),
+    ).toBe(true)
+    expect(isInMonth(new Date(2026, 11, 1, 0, 1).toISOString(), november)).toBe(
+      false,
+    )
+  })
+
+  it('matches monthOf', () => {
+    expect(monthOf(new Date(2026, 10, 15))).toEqual(november)
   })
 })

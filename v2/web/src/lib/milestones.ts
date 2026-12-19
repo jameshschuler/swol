@@ -190,6 +190,18 @@ export function personalRecords(
   return records
 }
 
+export function recordsWhenSet(milestones: Milestone[]): Set<string> {
+  const isBeatenBefore = (milestone: Milestone) =>
+    milestones.some(
+      (other) =>
+        other !== milestone &&
+        other.exerciseId === milestone.exerciseId &&
+        isFirst(other, milestone) &&
+        beats(other, milestone),
+    )
+  return new Set(milestones.filter((m) => !isBeatenBefore(m)).map((m) => m.id))
+}
+
 export function groupByExercise(milestones: Milestone[]): ExerciseMilestones[] {
   const groups = new Map<string, ExerciseMilestones>()
   for (const milestone of milestones) {
