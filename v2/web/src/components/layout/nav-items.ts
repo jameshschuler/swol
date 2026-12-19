@@ -1,4 +1,5 @@
 import {
+  CalendarRange,
   ChartColumn,
   ClipboardList,
   Dumbbell,
@@ -20,6 +21,7 @@ export interface NavItem {
     | '/programs'
     | '/exercises'
     | '/sessions/stats'
+    | '/recap'
     | '/achievements'
     | '/account'
   label: string
@@ -40,6 +42,7 @@ export const utilityGroups: NavItem[][] = [
   ],
   [
     { to: '/sessions/stats', label: 'Stats', icon: ChartColumn },
+    { to: '/recap', label: 'Recap', icon: CalendarRange },
     { to: '/achievements', label: 'Achievements', icon: Medal },
   ],
   [{ to: '/account', label: 'Account', icon: UserRound }],

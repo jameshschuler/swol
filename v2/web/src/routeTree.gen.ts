@@ -19,6 +19,7 @@ import { Route as AppAchievementsRouteImport } from './routes/_app.achievements'
 import { Route as AppDashboardRouteImport } from './routes/_app.dashboard'
 import { Route as AppGoalsRouteImport } from './routes/_app.goals'
 import { Route as AppMilestonesRouteImport } from './routes/_app.milestones'
+import { Route as AppRecapRouteImport } from './routes/_app.recap'
 import { Route as AppExercisesIndexRouteImport } from './routes/_app.exercises.index'
 import { Route as AppExercisesExerciseIdRouteImport } from './routes/_app.exercises.$exerciseId'
 import { Route as AppProgramsIndexRouteImport } from './routes/_app.programs.index'
@@ -76,6 +77,11 @@ const AppMilestonesRoute = AppMilestonesRouteImport.update({
   path: '/milestones',
   getParentRoute: () => AppRoute,
 } as any)
+const AppRecapRoute = AppRecapRouteImport.update({
+  id: '/recap',
+  path: '/recap',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppExercisesIndexRoute = AppExercisesIndexRouteImport.update({
   id: '/exercises/',
   path: '/exercises/',
@@ -122,6 +128,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AppDashboardRoute
   '/goals': typeof AppGoalsRoute
   '/milestones': typeof AppMilestonesRoute
+  '/recap': typeof AppRecapRoute
   '/exercises/$exerciseId': typeof AppExercisesExerciseIdRoute
   '/programs/$programId': typeof AppProgramsProgramIdRoute
   '/sessions/$sessionId': typeof AppSessionsSessionIdRoute
@@ -140,6 +147,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AppDashboardRoute
   '/goals': typeof AppGoalsRoute
   '/milestones': typeof AppMilestonesRoute
+  '/recap': typeof AppRecapRoute
   '/exercises/$exerciseId': typeof AppExercisesExerciseIdRoute
   '/programs/$programId': typeof AppProgramsProgramIdRoute
   '/sessions/$sessionId': typeof AppSessionsSessionIdRoute
@@ -160,6 +168,7 @@ export interface FileRoutesById {
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/goals': typeof AppGoalsRoute
   '/_app/milestones': typeof AppMilestonesRoute
+  '/_app/recap': typeof AppRecapRoute
   '/_app/exercises/$exerciseId': typeof AppExercisesExerciseIdRoute
   '/_app/programs/$programId': typeof AppProgramsProgramIdRoute
   '/_app/sessions/$sessionId': typeof AppSessionsSessionIdRoute
@@ -180,6 +189,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/goals'
     | '/milestones'
+    | '/recap'
     | '/exercises/$exerciseId'
     | '/programs/$programId'
     | '/sessions/$sessionId'
@@ -198,6 +208,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/goals'
     | '/milestones'
+    | '/recap'
     | '/exercises/$exerciseId'
     | '/programs/$programId'
     | '/sessions/$sessionId'
@@ -217,6 +228,7 @@ export interface FileRouteTypes {
     | '/_app/dashboard'
     | '/_app/goals'
     | '/_app/milestones'
+    | '/_app/recap'
     | '/_app/exercises/$exerciseId'
     | '/_app/programs/$programId'
     | '/_app/sessions/$sessionId'
@@ -306,6 +318,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMilestonesRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/recap': {
+      id: '/_app/recap'
+      path: '/recap'
+      fullPath: '/recap'
+      preLoaderRoute: typeof AppRecapRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/exercises/': {
       id: '/_app/exercises/'
       path: '/exercises'
@@ -364,6 +383,7 @@ interface AppRouteChildren {
   AppDashboardRoute: typeof AppDashboardRoute
   AppGoalsRoute: typeof AppGoalsRoute
   AppMilestonesRoute: typeof AppMilestonesRoute
+  AppRecapRoute: typeof AppRecapRoute
   AppExercisesExerciseIdRoute: typeof AppExercisesExerciseIdRoute
   AppProgramsProgramIdRoute: typeof AppProgramsProgramIdRoute
   AppSessionsSessionIdRoute: typeof AppSessionsSessionIdRoute
@@ -379,6 +399,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppDashboardRoute: AppDashboardRoute,
   AppGoalsRoute: AppGoalsRoute,
   AppMilestonesRoute: AppMilestonesRoute,
+  AppRecapRoute: AppRecapRoute,
   AppExercisesExerciseIdRoute: AppExercisesExerciseIdRoute,
   AppProgramsProgramIdRoute: AppProgramsProgramIdRoute,
   AppSessionsSessionIdRoute: AppSessionsSessionIdRoute,

@@ -50,6 +50,17 @@ export function formatShortMonth(date: Date): string {
   return date.toLocaleDateString(undefined, { month: 'short' })
 }
 
+export function formatSign(change: number): string {
+  if (change === 0) {
+    return ''
+  }
+  return change > 0 ? '+' : '−'
+}
+
+export function truncateText(text: string, maxLength: number): string {
+  return text.length > maxLength ? `${text.slice(0, maxLength - 1)}…` : text
+}
+
 export function formatCount(count: number, word: string): string {
   return `${count.toLocaleString('en-US')} ${word}${count === 1 ? '' : 's'}`
 }

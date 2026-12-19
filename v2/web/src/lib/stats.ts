@@ -5,6 +5,7 @@ import {
   msPerWeek,
   startOfWeek,
 } from './dates'
+import type { CalendarMonth } from './dates'
 import { elapsedSeconds } from './sessions'
 import type { LegacyCheckIn, WorkoutSession } from '#/types/api'
 
@@ -35,10 +36,25 @@ export function hasVisitOn(
   return visitDays(sessions, legacyCheckIns).has(day)
 }
 
-function visitsBetween(days: Set<string>, start: Date, end: Date): number {
+function daysBetween(days: Set<string>, start: Date, end: Date): string[] {
   const from = localDateKey(start)
   const to = localDateKey(end)
-  return [...days].filter((day) => day >= from && day < to).length
+  return [...days].filter((day) => day >= from && day < to)
+}
+
+function visitsBetween(days: Set<string>, start: Date, end: Date): number {
+  return daysBetween(days, start, end).length
+}
+
+export function visitDaysInMonth(
+  days: Set<string>,
+  { year, month }: CalendarMonth,
+): string[] {
+  return daysBetween(
+    days,
+    new Date(year, month, 1),
+    new Date(year, month + 1, 1),
+  )
 }
 
 export function visitTotals(days: Set<string>, now: Date) {
