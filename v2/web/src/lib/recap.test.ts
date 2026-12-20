@@ -4,9 +4,13 @@ import {
   formatCountChange,
   formatTotalChange,
   isEmptyRecap,
+  prCount,
   milestoneTimeline,
   monthRecap,
   recapMonth,
+  recapYear,
+  yearRecap,
+  yearRecapSlides,
 } from './recap'
 import type { TrainingLog } from './recap'
 import type { Goal, Milestone, WorkoutSession } from '#/types/api'
@@ -174,6 +178,29 @@ describe('monthRecap', () => {
   })
 })
 
+describe('prCount', () => {
+  it('counts the period’s milestones that were PRs when set', () => {
+    const recap = monthRecap(
+      {
+        ...emptyLog,
+        milestones: [
+          single('a', 'Squat', 170, at(10, 1)),
+          single('b', 'Squat', 160, at(10, 8)),
+          single('c', 'Squat', 180, at(10, 15)),
+        ],
+      },
+      november,
+      'kg',
+      now,
+    )
+    expect(prCount(recap)).toBe(2)
+  })
+
+  it('is zero with no milestones', () => {
+    expect(prCount(monthRecap(emptyLog, november, 'kg', now))).toBe(0)
+  })
+})
+
 describe('isEmptyRecap', () => {
   it('is empty with nothing logged', () => {
     expect(isEmptyRecap(monthRecap(emptyLog, november, 'kg', now))).toBe(true)
@@ -225,12 +252,7 @@ describe('formatCountChange', () => {
     [-2, '−2 vs Oct'],
     [0, 'Same as Oct'],
   ])('formats %i', (change, expected) => {
-    expect(formatCountChange(change, { year: 2026, month: 9 })).toBe(
-      expected.replace(
-        'Oct',
-        new Date(2026, 9, 1).toLocaleDateString(undefined, { month: 'short' }),
-      ),
-    )
+    expect(formatCountChange(change, 'Oct')).toBe(expected)
   })
 })
 
@@ -242,7 +264,13 @@ describe('formatTotalChange', () => {
     [{ start: null, end: 500 }, 'First total'],
     [{ start: null, end: null }, undefined],
   ])('formats %o', (change, expected) => {
-    expect(formatTotalChange(change, 'kg')).toBe(expected)
+    expect(formatTotalChange(change, 'kg', 'month')).toBe(expected)
+  })
+
+  it('names the period', () => {
+    expect(formatTotalChange({ start: 500, end: 540 }, 'kg', 'year')).toBe(
+      '+40 kg this year',
+    )
   })
 })
 
@@ -278,5 +306,151 @@ describe('milestoneTimeline', () => {
       daysInMonth: 30,
       days: [],
     })
+  })
+})
+
+describe('yearRecap', () => {
+  const log: TrainingLog = {
+    ...emptyLog,
+    sessions: [
+      session('jan', at(0, 6)),
+      session('mar1', at(2, 3)),
+      session('mar2', at(2, 10)),
+      session('mar3', at(2, 17)),
+      session('lastYear', new Date(2025, 11, 30, 9).toISOString()),
+    ],
+    milestones: [
+      single('b1', 'Bench Press', 100, at(1, 1)),
+      single('b2', 'Bench Press', 105, at(4, 1)),
+      single('d1', 'Deadlift', 220, at(5, 1)),
+      single('old', 'Deadlift', 300, new Date(2025, 5, 1).toISOString()),
+    ],
+  }
+
+  it('counts the year’s visits against last year', () => {
+    const recap = yearRecap(log, 2026, 'kg', now)
+    expect(recap.visits).toBe(4)
+    expect(recap.previousVisits).toBe(1)
+    expect(recap.workouts).toBe(4)
+    expect(recap.weeks).toBe(51)
+  })
+
+  it('counts visits by month and finds the busiest', () => {
+    const recap = yearRecap(log, 2026, 'kg', now)
+    expect(recap.visitsByMonth.map(({ visits }) => visits)).toEqual([
+      1, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    ])
+    expect(recap.visitsByMonth[0].start).toEqual(new Date(2026, 0, 1))
+    expect(recap.busiestMonth).toBe(2)
+  })
+
+  it('finds the longest run of weeks inside the year', () => {
+    expect(yearRecap(log, 2026, 'kg', now).longestStreak).toBe(3)
+  })
+
+  it('finds the most logged exercise and the heaviest lift of the year', () => {
+    const recap = yearRecap(log, 2026, 'kg', now)
+    expect(recap.topExercise).toEqual({ name: 'Bench Press', count: 2 })
+    expect(recap.heaviestLift?.id).toBe('d1')
+  })
+
+  it('breaks a tie for most logged by name', () => {
+    const recap = yearRecap(
+      {
+        ...emptyLog,
+        milestones: [
+          single('s', 'Squat', 100, at(1, 1)),
+          single('b', 'Bench Press', 80, at(1, 2)),
+        ],
+      },
+      2026,
+      'kg',
+      now,
+    )
+    expect(recap.topExercise).toEqual({ name: 'Bench Press', count: 1 })
+  })
+
+  it('has no busiest month, top exercise or heaviest lift with nothing logged', () => {
+    const recap = yearRecap(emptyLog, 2026, 'kg', now)
+    expect(recap.busiestMonth).toBeNull()
+    expect(recap.longestStreak).toBe(0)
+    expect(recap.topExercise).toBeNull()
+    expect(recap.heaviestLift).toBeNull()
+  })
+
+  it('has no heaviest lift when every milestone is bodyweight', () => {
+    const recap = yearRecap(
+      { ...emptyLog, milestones: [single('p', 'Pull-up', 0, at(1, 1))] },
+      2026,
+      'kg',
+      now,
+    )
+    expect(recap.heaviestLift).toBeNull()
+  })
+})
+
+describe('recapYear', () => {
+  it.each([
+    ['2026', 2026],
+    ['2025', 2025],
+    ['2020', 2024],
+    ['2030', 2026],
+    ['nonsense', 2026],
+    ['20261', 2026],
+  ])('reads %j', (key, expected) => {
+    expect(recapYear(key, 2024, now)).toBe(expected)
+  })
+})
+
+describe('yearRecapSlides', () => {
+  it('shows only the intro and summary with nothing logged', () => {
+    expect(yearRecapSlides(yearRecap(emptyLog, 2026, 'kg', now))).toEqual([
+      'intro',
+      'summary',
+    ])
+  })
+
+  it('shows every slide that has data', () => {
+    const recap = yearRecap(
+      {
+        ...emptyLog,
+        sessions: [session('a', at(2, 3))],
+        milestones: [single('s', 'Squat', 180, at(2, 3))],
+        goals: [goal('done', at(2, 4))],
+      },
+      2026,
+      'kg',
+      now,
+    )
+    expect(yearRecapSlides(recap)).toEqual([
+      'intro',
+      'visits',
+      'months',
+      'weeks',
+      'time',
+      'milestones',
+      'lifts',
+      'goals',
+      'summary',
+    ])
+  })
+
+  it('skips time trained when every visit is a check-in', () => {
+    const recap = yearRecap(
+      {
+        ...emptyLog,
+        sessions: [session('c', at(2, 3), { kind: 'check_in' })],
+      },
+      2026,
+      'kg',
+      now,
+    )
+    expect(yearRecapSlides(recap)).toEqual([
+      'intro',
+      'visits',
+      'months',
+      'weeks',
+      'summary',
+    ])
   })
 })

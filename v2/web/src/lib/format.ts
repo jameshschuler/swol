@@ -50,6 +50,10 @@ export function formatShortMonth(date: Date): string {
   return date.toLocaleDateString(undefined, { month: 'short' })
 }
 
+export function formatMonthName(date: Date, width: 'long' | 'narrow'): string {
+  return date.toLocaleDateString(undefined, { month: width })
+}
+
 export function formatSign(change: number): string {
   if (change === 0) {
     return ''

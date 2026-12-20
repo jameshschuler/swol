@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 import {
   addMonths,
   dateFromKey,
-  isInMonth,
+  isInRange,
+  monthRange,
+  weekStartsInRange,
+  yearRange,
   monthKey,
   monthOf,
   parseMonthKey,
@@ -101,19 +104,56 @@ describe('monthKey and parseMonthKey', () => {
   )
 })
 
-describe('isInMonth', () => {
-  const november = { year: 2026, month: 10 }
+describe('isInRange', () => {
+  const november = monthRange({ year: 2026, month: 10 })
 
   it('uses the local date', () => {
     expect(
-      isInMonth(new Date(2026, 10, 30, 23, 59).toISOString(), november),
+      isInRange(new Date(2026, 10, 30, 23, 59).toISOString(), november),
     ).toBe(true)
-    expect(isInMonth(new Date(2026, 11, 1, 0, 1).toISOString(), november)).toBe(
+    expect(isInRange(new Date(2026, 10, 1, 0, 0).toISOString(), november)).toBe(
+      true,
+    )
+    expect(isInRange(new Date(2026, 11, 1, 0, 0).toISOString(), november)).toBe(
+      false,
+    )
+  })
+
+  it('covers a whole year', () => {
+    const year = yearRange(2026)
+    expect(isInRange(new Date(2026, 0, 1).toISOString(), year)).toBe(true)
+    expect(isInRange(new Date(2026, 11, 31, 23).toISOString(), year)).toBe(true)
+    expect(isInRange(new Date(2025, 11, 31, 23).toISOString(), year)).toBe(
       false,
     )
   })
 
   it('matches monthOf', () => {
-    expect(monthOf(new Date(2026, 10, 15))).toEqual(november)
+    expect(monthOf(new Date(2026, 10, 15))).toEqual({ year: 2026, month: 10 })
+  })
+})
+
+describe('weekStartsInRange', () => {
+  it('starts on the week holding the first day', () => {
+    const weeks = weekStartsInRange(
+      monthRange({ year: 2026, month: 10 }),
+      new Date(2027, 0, 1),
+    )
+    expect(weeks.map(localDateKey)).toEqual([
+      '2026-11-01',
+      '2026-11-08',
+      '2026-11-15',
+      '2026-11-22',
+      '2026-11-29',
+    ])
+  })
+
+  it('stops at now', () => {
+    const weeks = weekStartsInRange(yearRange(2026), new Date(2026, 0, 10))
+    expect(weeks.map(localDateKey)).toEqual(['2025-12-28', '2026-01-04'])
+  })
+
+  it('is empty when the range starts after now', () => {
+    expect(weekStartsInRange(yearRange(2027), new Date(2026, 5, 1))).toEqual([])
   })
 })

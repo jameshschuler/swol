@@ -85,6 +85,35 @@ export function parseMonthKey(key: string): CalendarMonth | null {
   return match ? { year: Number(match[1]), month: Number(match[2]) - 1 } : null
 }
 
-export function isInMonth(iso: string, month: CalendarMonth): boolean {
-  return monthKey(monthOf(new Date(iso))) === monthKey(month)
+export interface DateRange {
+  start: Date
+  end: Date
+}
+
+export function monthRange({ year, month }: CalendarMonth): DateRange {
+  return { start: new Date(year, month, 1), end: new Date(year, month + 1, 1) }
+}
+
+export function yearRange(year: number): DateRange {
+  return { start: new Date(year, 0, 1), end: new Date(year + 1, 0, 1) }
+}
+
+export function isInRange(iso: string, { start, end }: DateRange): boolean {
+  const time = Date.parse(iso)
+  return time >= start.getTime() && time < end.getTime()
+}
+
+export function weekStartsInRange(
+  { start, end }: DateRange,
+  now: Date,
+): Date[] {
+  const weeks: Date[] = []
+  for (
+    let week = startOfWeek(start);
+    week < end && week <= now;
+    week = addDays(week, 7)
+  ) {
+    weeks.push(week)
+  }
+  return weeks
 }

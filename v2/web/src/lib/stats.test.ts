@@ -9,6 +9,7 @@ import {
   heatmapWeeks,
   recentWorkoutLengths,
   visitDays,
+  visitDaysInRange,
   visitTotals,
   visitsByWeekday,
   visitsPerMonth,
@@ -62,6 +63,28 @@ describe('visitDays', () => {
       ],
     )
     expect([...days].sort()).toEqual(['2026-10-01', '2026-10-20'])
+  })
+})
+
+describe('visitDaysInRange', () => {
+  const days = keys([9, 31], [10, 1], [10, 30], [11, 1])
+
+  it('keeps days from the start up to the end', () => {
+    expect(
+      visitDaysInRange(days, {
+        start: new Date(2026, 10, 1),
+        end: new Date(2026, 11, 1),
+      }),
+    ).toEqual(['2026-11-01', '2026-11-30'])
+  })
+
+  it('is empty when nothing falls in the range', () => {
+    expect(
+      visitDaysInRange(days, {
+        start: new Date(2025, 0, 1),
+        end: new Date(2026, 0, 1),
+      }),
+    ).toEqual([])
   })
 })
 

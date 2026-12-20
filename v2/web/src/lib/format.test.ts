@@ -8,6 +8,7 @@ import {
   formatDuration,
   formatHours,
   formatList,
+  formatMonthName,
   formatProgramDay,
   formatShortDateWithYear,
   formatShortProgramDay,
@@ -90,6 +91,15 @@ describe('formatWeekdayName', () => {
   it('starts the week on Sunday', () => {
     expect(formatWeekdayName(0)).toBe(
       new Date(2026, 0, 4).toLocaleDateString(undefined, { weekday: 'short' }),
+    )
+  })
+})
+
+describe('formatMonthName', () => {
+  it.each(['long', 'narrow'] as const)('names the month %s', (width) => {
+    const date = new Date(2026, 2, 1)
+    expect(formatMonthName(date, width)).toBe(
+      date.toLocaleDateString(undefined, { month: width }),
     )
   })
 })
