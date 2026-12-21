@@ -56,6 +56,8 @@
 
   --animate-marquee2: marquee2 5s linear infinite;
 
+  --animate-story-progress: story-progress 6s linear forwards;
+
   --color-chart-active-dot: var(--chart-active-dot);
 
   --shadow: var(--shadow);
@@ -65,6 +67,14 @@
     }
     100% {
       transform: translateX(-100%);
+    }
+  }
+  @keyframes story-progress {
+    from {
+      scale: 0 1;
+    }
+    to {
+      scale: 1 1;
     }
   }
   @keyframes marquee2 {

@@ -1,5 +1,7 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
-import { getRouteApi } from '@tanstack/react-router'
+import { Link, getRouteApi } from '@tanstack/react-router'
+import { Play } from 'lucide-react'
+import { Button } from '#/components/ui/button'
 import { formatMonth, monthOf } from '#/lib/dates'
 import {
   goalsQuery,
@@ -39,6 +41,16 @@ export function RecapView() {
   return (
     <div className="flex flex-col gap-4">
       <RecapMonthNav month={month} first={first} current={monthOf(now)} />
+      <Button
+        className="self-start"
+        nativeButton={false}
+        render={
+          <Link to="/recap/$year" params={{ year: String(month.year) }} />
+        }
+      >
+        <Play />
+        Your {month.year} recap
+      </Button>
       {isEmptyRecap(recap) ? (
         <p>Nothing logged in {formatMonth(month)}.</p>
       ) : (

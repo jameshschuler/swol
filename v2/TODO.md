@@ -10,13 +10,12 @@
 
 ## Repo settings
 
-- [ ] Repo description and website link. Both are empty.
+- [x] Repo description and website link.
 
 ## Recaps
 
 - [x] Monthly recap at `/recap`: visits, weeks with a visit, time trained, milestones and PRs, goals completed, and the SBD total change, with arrows between months.
-- [ ] Yearly recap, reusing the monthly pieces.
-- [ ] Maybe: an LLM-written summary of the recap or of any date range. Decide on the provider, what data gets sent, and the cost per summary before building it.
+- [x] Yearly recap at `/recap/$year`: full-screen animated story slides (visits, busiest month, weeks, time trained, milestones, heaviest lift and SBD total, goals, summary).
 
 ## Navigation
 

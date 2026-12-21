@@ -50,6 +50,10 @@ export function formatShortMonth(date: Date): string {
   return date.toLocaleDateString(undefined, { month: 'short' })
 }
 
+export function formatMonthName(date: Date, width: 'long' | 'narrow'): string {
+  return date.toLocaleDateString(undefined, { month: width })
+}
+
 export function formatSign(change: number): string {
   if (change === 0) {
     return ''
@@ -65,8 +69,13 @@ export function formatCount(count: number, word: string): string {
   return `${count.toLocaleString('en-US')} ${word}${count === 1 ? '' : 's'}`
 }
 
-export function formatWeekdayName(weekday: number): string {
-  return formatShortWeekday(new Date(2026, 0, 4 + weekday))
+export function formatWeekdayName(
+  weekday: number,
+  width: 'long' | 'short' | 'narrow',
+): string {
+  return new Date(2026, 0, 4 + weekday).toLocaleDateString(undefined, {
+    weekday: width,
+  })
 }
 
 export function formatShortWeekday(date: Date): string {

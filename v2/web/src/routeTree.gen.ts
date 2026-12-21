@@ -24,6 +24,7 @@ import { Route as AppExercisesIndexRouteImport } from './routes/_app.exercises.i
 import { Route as AppExercisesExerciseIdRouteImport } from './routes/_app.exercises.$exerciseId'
 import { Route as AppProgramsIndexRouteImport } from './routes/_app.programs.index'
 import { Route as AppProgramsProgramIdRouteImport } from './routes/_app.programs.$programId'
+import { Route as AppRecapYearRouteImport } from './routes/_app.recap_.$year'
 import { Route as AppSessionsIndexRouteImport } from './routes/_app.sessions.index'
 import { Route as AppSessionsSessionIdRouteImport } from './routes/_app.sessions.$sessionId'
 import { Route as AppSessionsStatsRouteImport } from './routes/_app.sessions.stats'
@@ -102,6 +103,11 @@ const AppProgramsProgramIdRoute = AppProgramsProgramIdRouteImport.update({
   path: '/programs/$programId',
   getParentRoute: () => AppRoute,
 } as any)
+const AppRecapYearRoute = AppRecapYearRouteImport.update({
+  id: '/recap_/$year',
+  path: '/recap/$year',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSessionsIndexRoute = AppSessionsIndexRouteImport.update({
   id: '/sessions/',
   path: '/sessions/',
@@ -131,6 +137,7 @@ export interface FileRoutesByFullPath {
   '/recap': typeof AppRecapRoute
   '/exercises/$exerciseId': typeof AppExercisesExerciseIdRoute
   '/programs/$programId': typeof AppProgramsProgramIdRoute
+  '/recap/$year': typeof AppRecapYearRoute
   '/sessions/$sessionId': typeof AppSessionsSessionIdRoute
   '/sessions/stats': typeof AppSessionsStatsRoute
   '/exercises/': typeof AppExercisesIndexRoute
@@ -150,6 +157,7 @@ export interface FileRoutesByTo {
   '/recap': typeof AppRecapRoute
   '/exercises/$exerciseId': typeof AppExercisesExerciseIdRoute
   '/programs/$programId': typeof AppProgramsProgramIdRoute
+  '/recap/$year': typeof AppRecapYearRoute
   '/sessions/$sessionId': typeof AppSessionsSessionIdRoute
   '/sessions/stats': typeof AppSessionsStatsRoute
   '/exercises': typeof AppExercisesIndexRoute
@@ -171,6 +179,7 @@ export interface FileRoutesById {
   '/_app/recap': typeof AppRecapRoute
   '/_app/exercises/$exerciseId': typeof AppExercisesExerciseIdRoute
   '/_app/programs/$programId': typeof AppProgramsProgramIdRoute
+  '/_app/recap_/$year': typeof AppRecapYearRoute
   '/_app/sessions/$sessionId': typeof AppSessionsSessionIdRoute
   '/_app/sessions/stats': typeof AppSessionsStatsRoute
   '/_app/exercises/': typeof AppExercisesIndexRoute
@@ -192,6 +201,7 @@ export interface FileRouteTypes {
     | '/recap'
     | '/exercises/$exerciseId'
     | '/programs/$programId'
+    | '/recap/$year'
     | '/sessions/$sessionId'
     | '/sessions/stats'
     | '/exercises/'
@@ -211,6 +221,7 @@ export interface FileRouteTypes {
     | '/recap'
     | '/exercises/$exerciseId'
     | '/programs/$programId'
+    | '/recap/$year'
     | '/sessions/$sessionId'
     | '/sessions/stats'
     | '/exercises'
@@ -231,6 +242,7 @@ export interface FileRouteTypes {
     | '/_app/recap'
     | '/_app/exercises/$exerciseId'
     | '/_app/programs/$programId'
+    | '/_app/recap_/$year'
     | '/_app/sessions/$sessionId'
     | '/_app/sessions/stats'
     | '/_app/exercises/'
@@ -353,6 +365,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppProgramsProgramIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/recap_/$year': {
+      id: '/_app/recap_/$year'
+      path: '/recap/$year'
+      fullPath: '/recap/$year'
+      preLoaderRoute: typeof AppRecapYearRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/sessions/': {
       id: '/_app/sessions/'
       path: '/sessions'
@@ -386,6 +405,7 @@ interface AppRouteChildren {
   AppRecapRoute: typeof AppRecapRoute
   AppExercisesExerciseIdRoute: typeof AppExercisesExerciseIdRoute
   AppProgramsProgramIdRoute: typeof AppProgramsProgramIdRoute
+  AppRecapYearRoute: typeof AppRecapYearRoute
   AppSessionsSessionIdRoute: typeof AppSessionsSessionIdRoute
   AppSessionsStatsRoute: typeof AppSessionsStatsRoute
   AppExercisesIndexRoute: typeof AppExercisesIndexRoute
@@ -402,6 +422,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppRecapRoute: AppRecapRoute,
   AppExercisesExerciseIdRoute: AppExercisesExerciseIdRoute,
   AppProgramsProgramIdRoute: AppProgramsProgramIdRoute,
+  AppRecapYearRoute: AppRecapYearRoute,
   AppSessionsSessionIdRoute: AppSessionsSessionIdRoute,
   AppSessionsStatsRoute: AppSessionsStatsRoute,
   AppExercisesIndexRoute: AppExercisesIndexRoute,

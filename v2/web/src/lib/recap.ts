@@ -2,24 +2,35 @@ import {
   addMonths,
   dateFromKey,
   daysInMonth,
-  isInMonth,
+  isInRange,
   localDateKey,
-  monthGrid,
   monthKey,
   monthOf,
+  monthRange,
   parseMonthKey,
   startOfWeek,
+  weekStartsInRange,
+  yearRange,
 } from './dates'
-import type { CalendarMonth } from './dates'
-import { formatShortMonth, formatSign } from './format'
-import { recordsWhenSet } from './milestones'
+import type { CalendarMonth, DateRange } from './dates'
+import { formatSign } from './format'
+import {
+  bestOneRepMax,
+  groupByExercise,
+  oneRepMaxHistory,
+  recordsWhenSet,
+} from './milestones'
 import { elapsedSeconds } from './sessions'
 import {
   completedWorkouts,
   firstVisit,
   visitDays,
-  visitDaysInMonth,
+  visitDaysInRange,
+  visitsByWeekday,
+  visitsPerMonth,
+  weekStreaks,
 } from './stats'
+import type { VisitCount } from './stats'
 import { powerliftingTotal, totalHistory } from './totals'
 import type { TotalPoint } from './totals'
 import { formatWeight, roundWeight } from './units'
@@ -43,7 +54,7 @@ export interface TotalChange {
   end: number | null
 }
 
-export interface MonthRecap {
+export interface Recap {
   visits: number
   previousVisits: number
   weeksWithVisit: number
@@ -56,6 +67,36 @@ export interface MonthRecap {
   sbdTotal: TotalChange
 }
 
+export interface ExerciseCount {
+  name: string
+  count: number
+}
+
+export interface YearRecap extends Recap {
+  visitsByMonth: VisitCount[]
+  busiestMonth: number | null
+  longestStreak: number
+  topExercise: ExerciseCount | null
+  heaviestLift: Milestone | null
+  visitsByWeekday: number[]
+  favoriteWeekday: number | null
+  trainingTime: TrainingTime | null
+  biggestGain: StrengthGain | null
+}
+
+export interface TrainingTime {
+  usual: WorkoutSession
+  earliest: WorkoutSession
+}
+
+export type TimeOfDay = 'morning' | 'midday' | 'evening'
+
+export interface StrengthGain {
+  exerciseName: string
+  start: number
+  end: number
+}
+
 const byDate = (a: { achievedAt: string }, b: { achievedAt: string }) =>
   Date.parse(a.achievedAt) - Date.parse(b.achievedAt)
 
@@ -66,47 +107,169 @@ function totalBefore(points: TotalPoint[], date: Date): number | null {
   return before.at(-1)?.total ?? null
 }
 
-export function monthRecap(
+function periodRecap(
   log: TrainingLog,
-  month: CalendarMonth,
+  allDays: Set<string>,
+  range: DateRange,
+  previous: DateRange,
   unit: WeightUnit,
   now: Date,
-): MonthRecap {
-  const allDays = visitDays(log.sessions, log.legacyCheckIns)
-  const days = visitDaysInMonth(allDays, month)
+): Recap {
+  const days = visitDaysInRange(allDays, range)
   const visitWeeks = new Set(
     days.map((day) => localDateKey(startOfWeek(dateFromKey(day)))),
   )
-  const weekStarts = monthGrid(month.year, month.month).filter(
-    (date, i) => i % 7 === 0 && date <= now,
-  )
   const workouts = completedWorkouts(log.sessions).filter((workout) =>
-    isInMonth(workout.startedAt, month),
+    isInRange(workout.startedAt, range),
   )
   const totals = totalHistory(log.milestones, powerliftingTotal.lifts, unit)
-  const next = addMonths(month, 1)
 
   return {
     visits: days.length,
-    previousVisits: visitDaysInMonth(allDays, addMonths(month, -1)).length,
+    previousVisits: visitDaysInRange(allDays, previous).length,
     weeksWithVisit: visitWeeks.size,
-    weeks: weekStarts.length,
+    weeks: weekStartsInRange(range, now).length,
     workouts: workouts.length,
     secondsTrained: workouts.reduce(
       (sum, workout) => sum + elapsedSeconds(workout, now.getTime()),
       0,
     ),
     milestones: log.milestones
-      .filter((milestone) => isInMonth(milestone.achievedAt, month))
+      .filter((milestone) => isInRange(milestone.achievedAt, range))
       .sort(byDate),
     records: recordsWhenSet(log.milestones),
     goalsCompleted: log.goals.filter(
-      (goal) => goal.completedAt !== null && isInMonth(goal.completedAt, month),
+      (goal) => goal.completedAt !== null && isInRange(goal.completedAt, range),
     ),
     sbdTotal: {
-      start: totalBefore(totals, new Date(month.year, month.month, 1)),
-      end: totalBefore(totals, new Date(next.year, next.month, 1)),
+      start: totalBefore(totals, range.start),
+      end: totalBefore(totals, range.end),
     },
+  }
+}
+
+export function monthRecap(
+  log: TrainingLog,
+  month: CalendarMonth,
+  unit: WeightUnit,
+  now: Date,
+): Recap {
+  return periodRecap(
+    log,
+    visitDays(log.sessions, log.legacyCheckIns),
+    monthRange(month),
+    monthRange(addMonths(month, -1)),
+    unit,
+    now,
+  )
+}
+
+function busiestIndex(counts: number[]): number | null {
+  const most = Math.max(...counts)
+  return most > 0 ? counts.indexOf(most) : null
+}
+
+const dayStartMinutes = 4 * 60
+const minutesPerDay = 24 * 60
+
+const minutesIntoDay = (iso: string) => {
+  const date = new Date(iso)
+  const minutes = date.getHours() * 60 + date.getMinutes()
+  return (minutes - dayStartMinutes + minutesPerDay) % minutesPerDay
+}
+
+function trainingTime(workouts: WorkoutSession[]): TrainingTime | null {
+  const byTime = [...workouts].sort(
+    (a, b) => minutesIntoDay(a.startedAt) - minutesIntoDay(b.startedAt),
+  )
+  if (byTime.length === 0) {
+    return null
+  }
+  return { usual: byTime[Math.floor(byTime.length / 2)], earliest: byTime[0] }
+}
+
+export function timeOfDay(iso: string): TimeOfDay {
+  const minutes = minutesIntoDay(iso) + dayStartMinutes
+  if (minutes < 12 * 60) {
+    return 'morning'
+  }
+  return minutes < 17 * 60 ? 'midday' : 'evening'
+}
+
+function biggestGain(
+  milestones: Milestone[],
+  range: DateRange,
+  unit: WeightUnit,
+): StrengthGain | null {
+  const gains = groupByExercise(milestones).flatMap(
+    ({ exerciseName, milestones: lifts }) => {
+      const during = oneRepMaxHistory(
+        lifts.filter(({ achievedAt }) => isInRange(achievedAt, range)),
+        unit,
+      ).map(({ estimate }) => estimate)
+      if (during.length === 0) {
+        return []
+      }
+      const before = lifts.filter(
+        ({ achievedAt }) => Date.parse(achievedAt) < range.start.getTime(),
+      )
+      const start = bestOneRepMax(before, unit) ?? during[0]
+      const end = Math.max(start, ...during)
+      return end > start ? [{ exerciseName, start, end }] : []
+    },
+  )
+  return gains.sort((a, b) => b.end - b.start - (a.end - a.start)).at(0) ?? null
+}
+
+function topExercise(milestones: Milestone[]): ExerciseCount | null {
+  const counts = new Map<string, number>()
+  for (const { exerciseName } of milestones) {
+    counts.set(exerciseName, (counts.get(exerciseName) ?? 0) + 1)
+  }
+  return (
+    [...counts]
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+      .at(0) ?? null
+  )
+}
+
+function heaviestLift(milestones: Milestone[]): Milestone | null {
+  const heaviest = milestones.reduce<Milestone | null>(
+    (best, milestone) =>
+      best && best.weightKg >= milestone.weightKg ? best : milestone,
+    null,
+  )
+  return heaviest && heaviest.weightKg > 0 ? heaviest : null
+}
+
+export function yearRecap(
+  log: TrainingLog,
+  year: number,
+  unit: WeightUnit,
+  now: Date,
+): YearRecap {
+  const range = yearRange(year)
+  const allDays = visitDays(log.sessions, log.legacyCheckIns)
+  const recap = periodRecap(log, allDays, range, yearRange(year - 1), unit, now)
+  const visitsByMonth = visitsPerMonth(allDays, new Date(year, 11, 1), 12)
+  const yearDays = new Set(visitDaysInRange(allDays, range))
+  const weekdays = visitsByWeekday(yearDays)
+  const workouts = completedWorkouts(log.sessions).filter((workout) =>
+    isInRange(workout.startedAt, range),
+  )
+
+  return {
+    ...recap,
+    visitsByMonth,
+    busiestMonth: busiestIndex(visitsByMonth.map(({ visits }) => visits)),
+    longestStreak: weekStreaks(yearDays, now).longest,
+    topExercise: topExercise(recap.milestones),
+    heaviestLift: heaviestLift(recap.milestones),
+    visitsByWeekday: weekdays,
+    favoriteWeekday: busiestIndex(weekdays),
+    trainingTime: trainingTime(workouts),
+    biggestGain: biggestGain(log.milestones, range, unit),
   }
 }
 
@@ -153,7 +316,11 @@ export function milestoneTimeline(
   }
 }
 
-export function isEmptyRecap(recap: MonthRecap): boolean {
+export function prCount(recap: Recap): number {
+  return recap.milestones.filter(({ id }) => recap.records.has(id)).length
+}
+
+export function isEmptyRecap(recap: Recap): boolean {
   return (
     recap.visits === 0 &&
     recap.milestones.length === 0 &&
@@ -186,20 +353,72 @@ export function recapMonth(
   return monthKey(month) < monthKey(first) ? first : month
 }
 
-export function formatCountChange(
-  change: number,
-  previous: CalendarMonth,
-): string {
-  const name = formatShortMonth(new Date(previous.year, previous.month, 1))
+const yearPattern = /^\d{4}$/
+
+export function recapYear(key: string, first: number, now: Date): number {
+  const current = now.getFullYear()
+  const year = yearPattern.test(key) ? Number(key) : current
+  return Math.min(Math.max(year, first), current)
+}
+
+export type YearRecapSlide =
+  | {
+      kind:
+        | 'intro'
+        | 'visits'
+        | 'weeks'
+        | 'time'
+        | 'milestones'
+        | 'lifts'
+        | 'goals'
+        | 'summary'
+    }
+  | { kind: 'months'; busiestMonth: number }
+  | { kind: 'weekday'; favoriteWeekday: number }
+  | { kind: 'clock'; trainingTime: TrainingTime }
+  | { kind: 'gain'; gain: StrengthGain }
+
+export function yearRecapSlides(recap: YearRecap): YearRecapSlide[] {
+  const hasVisits = recap.visits > 0
+  const slides: (YearRecapSlide | false)[] = [
+    { kind: 'intro' },
+    hasVisits && { kind: 'visits' },
+    recap.busiestMonth !== null && {
+      kind: 'months',
+      busiestMonth: recap.busiestMonth,
+    },
+    hasVisits && { kind: 'weeks' },
+    recap.favoriteWeekday !== null && {
+      kind: 'weekday',
+      favoriteWeekday: recap.favoriteWeekday,
+    },
+    recap.workouts > 0 && { kind: 'time' },
+    recap.trainingTime !== null && {
+      kind: 'clock',
+      trainingTime: recap.trainingTime,
+    },
+    recap.milestones.length > 0 && { kind: 'milestones' },
+    recap.biggestGain !== null && { kind: 'gain', gain: recap.biggestGain },
+    (recap.heaviestLift !== null || recap.sbdTotal.end !== null) && {
+      kind: 'lifts',
+    },
+    recap.goalsCompleted.length > 0 && { kind: 'goals' },
+    { kind: 'summary' },
+  ]
+  return slides.filter((slide) => slide !== false)
+}
+
+export function formatCountChange(change: number, previous: string): string {
   if (change === 0) {
-    return `Same as ${name}`
+    return `Same as ${previous}`
   }
-  return `${formatSign(change)}${Math.abs(change)} vs ${name}`
+  return `${formatSign(change)}${Math.abs(change)} vs ${previous}`
 }
 
 export function formatTotalChange(
   { start, end }: TotalChange,
   unit: WeightUnit,
+  period: 'month' | 'year',
 ): string | undefined {
   if (end === null) {
     return undefined
@@ -211,5 +430,5 @@ export function formatTotalChange(
   if (change === 0) {
     return 'No change'
   }
-  return `${formatSign(change)}${formatWeight(Math.abs(change), unit)} this month`
+  return `${formatSign(change)}${formatWeight(Math.abs(change), unit)} this ${period}`
 }
