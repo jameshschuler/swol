@@ -1,5 +1,6 @@
 import type { YearRecap, YearRecapSlide } from '#/lib/recap'
 import type { WeightUnit } from '#/types/api'
+import { RecapAchievementsSlide } from './RecapAchievementsSlide'
 import { RecapClockSlide } from './RecapClockSlide'
 import { RecapGainSlide } from './RecapGainSlide'
 import { RecapGoalsSlide } from './RecapGoalsSlide'
@@ -57,6 +58,8 @@ export function YearRecapSlideContent({
       return <RecapLiftsSlide recap={recap} unit={unit} />
     case 'goals':
       return <RecapGoalsSlide recap={recap} unit={unit} />
+    case 'achievements':
+      return <RecapAchievementsSlide recap={recap} />
     case 'summary':
       return <RecapSummarySlide recap={recap} year={year} />
   }

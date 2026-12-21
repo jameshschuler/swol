@@ -379,6 +379,19 @@ describe('yearRecap', () => {
     expect(recap.heaviestLift).toBeNull()
   })
 
+  it('lists achievements unlocked during the year only', () => {
+    const codes = yearRecap(log, 2026, 'kg', now).achievementsUnlocked.map(
+      ({ achievement }) => achievement.code,
+    )
+    expect(codes).toEqual(['bench-press', 'comeback'])
+  })
+
+  it('has no achievements unlocked with nothing logged', () => {
+    expect(yearRecap(emptyLog, 2026, 'kg', now).achievementsUnlocked).toEqual(
+      [],
+    )
+  })
+
   it('has no heaviest lift when every milestone is bodyweight', () => {
     const recap = yearRecap(
       { ...emptyLog, milestones: [single('p', 'Pull-up', 0, at(1, 1))] },
@@ -596,6 +609,7 @@ describe('yearRecapSlides', () => {
       'gain',
       'lifts',
       'goals',
+      'achievements',
       'summary',
     ])
   })
@@ -616,6 +630,7 @@ describe('yearRecapSlides', () => {
       'months',
       'weeks',
       'weekday',
+      'achievements',
       'summary',
     ])
   })

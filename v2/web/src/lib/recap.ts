@@ -1,3 +1,5 @@
+import { achievements, unlockedDuring } from './achievements'
+import type { AchievementUnlock } from './achievements'
 import {
   addMonths,
   dateFromKey,
@@ -82,6 +84,7 @@ export interface YearRecap extends Recap {
   favoriteWeekday: number | null
   trainingTime: TrainingTime | null
   biggestGain: StrengthGain | null
+  achievementsUnlocked: AchievementUnlock[]
 }
 
 export interface TrainingTime {
@@ -270,6 +273,7 @@ export function yearRecap(
     favoriteWeekday: busiestIndex(weekdays),
     trainingTime: trainingTime(workouts),
     biggestGain: biggestGain(log.milestones, range, unit),
+    achievementsUnlocked: unlockedDuring(achievements(log, unit, now), range),
   }
 }
 
@@ -371,6 +375,7 @@ export type YearRecapSlide =
         | 'milestones'
         | 'lifts'
         | 'goals'
+        | 'achievements'
         | 'summary'
     }
   | { kind: 'months'; busiestMonth: number }
@@ -403,6 +408,7 @@ export function yearRecapSlides(recap: YearRecap): YearRecapSlide[] {
       kind: 'lifts',
     },
     recap.goalsCompleted.length > 0 && { kind: 'goals' },
+    recap.achievementsUnlocked.length > 0 && { kind: 'achievements' },
     { kind: 'summary' },
   ]
   return slides.filter((slide) => slide !== false)

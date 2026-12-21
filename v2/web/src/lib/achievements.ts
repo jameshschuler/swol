@@ -1,4 +1,5 @@
 import { addDays, dateFromKey, localDateKey, startOfWeek } from './dates'
+import type { DateRange } from './dates'
 import { formatCount } from './format'
 import { goalLadders } from './goals'
 import { displayWeight, isLift } from './milestones'
@@ -40,6 +41,12 @@ export interface Achievement {
 export interface AchievementSection {
   group: AchievementGroup
   achievements: Achievement[]
+}
+
+export interface AchievementUnlock {
+  achievement: Achievement
+  level: number
+  unlockedAt: Date
 }
 
 export interface AchievementData {
@@ -558,4 +565,23 @@ export function splitByCompletion(all: Achievement[]): {
   }
   completed.sort((a, b) => finishedAt(b) - finishedAt(a))
   return { inProgress, completed }
+}
+
+export function unlockedDuring(
+  all: Achievement[],
+  { start, end }: DateRange,
+): AchievementUnlock[] {
+  const inRange = (date: Date) =>
+    date.getTime() >= start.getTime() && date.getTime() < end.getTime()
+  return all
+    .flatMap((achievement) =>
+      achievement.tiers
+        .flatMap(({ unlockedAt }, i) =>
+          unlockedAt && inRange(unlockedAt)
+            ? [{ achievement, level: i + 1, unlockedAt }]
+            : [],
+        )
+        .slice(-1),
+    )
+    .sort((a, b) => b.unlockedAt.getTime() - a.unlockedAt.getTime())
 }
