@@ -1,6 +1,6 @@
 import { formatCount, formatMonthName } from '#/lib/format'
 import type { VisitCount } from '#/lib/stats'
-import { RecapMonthsChart } from './RecapMonthsChart'
+import { RecapVisitsChart } from './RecapVisitsChart'
 import { RecapSlide } from './RecapSlide'
 import { slideHeadingClass } from './year-recap-styles'
 
@@ -20,9 +20,12 @@ export function RecapMonthsSlide({
       <p className="text-xl tabular-nums">
         {formatCount(visitsByMonth[busiestMonth].visits, 'visit')}.
       </p>
-      <RecapMonthsChart
-        visitsByMonth={visitsByMonth}
-        busiestMonth={busiestMonth}
+      <RecapVisitsChart
+        bars={visitsByMonth.map(({ start, visits }) => ({
+          label: formatMonthName(start, 'narrow'),
+          value: visits,
+        }))}
+        highlight={busiestMonth}
       />
     </RecapSlide>
   )

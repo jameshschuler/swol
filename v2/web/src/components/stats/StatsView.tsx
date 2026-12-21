@@ -87,7 +87,7 @@ export function StatsView() {
         title="Favorite days"
         valueLabel="Visits"
         data={visitsByWeekday(days).map((visits, weekday) => ({
-          label: formatWeekdayName(weekday),
+          label: formatWeekdayName(weekday, 'short'),
           value: visits,
         }))}
       />

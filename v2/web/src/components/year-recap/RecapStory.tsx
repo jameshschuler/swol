@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Volume2, VolumeOff, X } from 'lucide-react'
+import { RotateCcw, Volume2, VolumeOff, X } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import { useStory } from '#/hooks/useStory'
 import { useStoryAudio } from '#/hooks/useStoryAudio'
@@ -14,7 +14,7 @@ export function RecapStory({
   slides: ReactNode[]
   onClose: () => void
 }) {
-  const { index, paused, next, pointerHandlers } = useStory(
+  const { index, paused, next, restart, pointerHandlers } = useStory(
     slides.length,
     onClose,
   )
@@ -35,6 +35,16 @@ export function RecapStory({
             paused={paused}
             onDone={next}
           />
+          {index === slides.length - 1 && (
+            <Button
+              variant="neutral"
+              size="icon-sm"
+              aria-label="Replay recap"
+              onClick={restart}
+            >
+              <RotateCcw />
+            </Button>
+          )}
           <Button
             variant="neutral"
             size="icon-sm"

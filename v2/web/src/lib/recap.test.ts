@@ -9,10 +9,11 @@ import {
   monthRecap,
   recapMonth,
   recapYear,
+  timeOfDay,
   yearRecap,
   yearRecapSlides,
 } from './recap'
-import type { TrainingLog } from './recap'
+import type { TrainingLog, YearRecap } from './recap'
 import type { Goal, Milestone, WorkoutSession } from '#/types/api'
 
 const now = new Date(2026, 11, 18, 12)
@@ -389,6 +390,144 @@ describe('yearRecap', () => {
   })
 })
 
+describe('yearRecap weekdays', () => {
+  it('counts the year’s visits by weekday and finds the favorite', () => {
+    const recap = yearRecap(
+      {
+        ...emptyLog,
+        sessions: [
+          session('mon1', at(2, 2)),
+          session('mon2', at(2, 9)),
+          session('wed', at(2, 4)),
+          session('lastYear', new Date(2025, 5, 3, 9).toISOString()),
+        ],
+      },
+      2026,
+      'kg',
+      now,
+    )
+    expect(recap.visitsByWeekday).toEqual([0, 2, 0, 1, 0, 0, 0])
+    expect(recap.favoriteWeekday).toBe(1)
+  })
+
+  it('has no favorite with no visits', () => {
+    expect(yearRecap(emptyLog, 2026, 'kg', now).favoriteWeekday).toBeNull()
+  })
+})
+
+describe('yearRecap training time', () => {
+  it('finds the usual and earliest workout start, ignoring check-ins', () => {
+    const recap = yearRecap(
+      {
+        ...emptyLog,
+        sessions: [
+          session('late', at(2, 2, 19)),
+          session('early', at(2, 3, 5)),
+          session('usual', at(2, 4, 7)),
+          session('checkIn', at(2, 5, 4), { kind: 'check_in' }),
+        ],
+      },
+      2026,
+      'kg',
+      now,
+    )
+    expect(recap.trainingTime?.usual.id).toBe('usual')
+    expect(recap.trainingTime?.earliest.id).toBe('early')
+  })
+
+  it('counts a session after midnight as late, not early', () => {
+    const recap = yearRecap(
+      {
+        ...emptyLog,
+        sessions: [
+          session('evening', at(2, 2, 18)),
+          session('afterMidnight', at(2, 4, 0)),
+          session('morning', at(2, 5, 6)),
+        ],
+      },
+      2026,
+      'kg',
+      now,
+    )
+    expect(recap.trainingTime?.earliest.id).toBe('morning')
+    expect(recap.trainingTime?.usual.id).toBe('evening')
+  })
+
+  it('has no training time without workouts', () => {
+    expect(yearRecap(emptyLog, 2026, 'kg', now).trainingTime).toBeNull()
+  })
+})
+
+describe('timeOfDay', () => {
+  it.each([
+    [5, 'morning'],
+    [11, 'morning'],
+    [12, 'midday'],
+    [16, 'midday'],
+    [17, 'evening'],
+    [22, 'evening'],
+    [23, 'evening'],
+    [0, 'evening'],
+    [3, 'evening'],
+    [4, 'morning'],
+  ])('puts %i:00 in the %s', (hour, expected) => {
+    expect(timeOfDay(new Date(2026, 2, 1, hour).toISOString())).toBe(expected)
+  })
+})
+
+describe('yearRecap biggest gain', () => {
+  const gainOf = (milestones: Milestone[]) =>
+    yearRecap({ ...emptyLog, milestones }, 2026, 'kg', now).biggestGain
+
+  it('measures from the best before the year to the best in it', () => {
+    expect(
+      gainOf([
+        single('old', 'Squat', 150, new Date(2025, 5, 1).toISOString()),
+        single('a', 'Squat', 140, at(1, 1)),
+        single('b', 'Squat', 170, at(5, 1)),
+      ]),
+    ).toEqual({ exerciseName: 'Squat', start: 150, end: 170 })
+  })
+
+  it('measures from the first lift of the year for a new exercise', () => {
+    expect(
+      gainOf([
+        single('a', 'Bench Press', 100, at(1, 1)),
+        single('b', 'Bench Press', 110, at(5, 1)),
+      ]),
+    ).toEqual({ exerciseName: 'Bench Press', start: 100, end: 110 })
+  })
+
+  it('picks the exercise that gained the most', () => {
+    expect(
+      gainOf([
+        single('b1', 'Bench Press', 100, at(1, 1)),
+        single('b2', 'Bench Press', 105, at(5, 1)),
+        single('d1', 'Deadlift', 200, at(1, 1)),
+        single('d2', 'Deadlift', 230, at(5, 1)),
+      ])?.exerciseName,
+    ).toBe('Deadlift')
+  })
+
+  it('has no gain when the year never beat the old best', () => {
+    expect(
+      gainOf([
+        single('old', 'Squat', 200, new Date(2025, 5, 1).toISOString()),
+        single('a', 'Squat', 180, at(1, 1)),
+      ]),
+    ).toBeNull()
+  })
+
+  it('ignores sets with too many reps for an estimate', () => {
+    expect(
+      gainOf([
+        single('a', 'Squat', 100, at(1, 1)),
+        { ...single('b', 'Squat', 150, at(5, 1)), reps: 20 },
+      ]),
+    ).toBeNull()
+  })
+})
+
 describe('recapYear', () => {
   it.each([
     ['2026', 2026],
@@ -403,8 +542,28 @@ describe('recapYear', () => {
 })
 
 describe('yearRecapSlides', () => {
+  const kinds = (recap: YearRecap) =>
+    yearRecapSlides(recap).map(({ kind }) => kind)
+
+  it('carries the data each optional slide needs', () => {
+    const recap = yearRecap(
+      { ...emptyLog, sessions: [session('a', at(2, 3, 6))] },
+      2026,
+      'kg',
+      now,
+    )
+    expect(yearRecapSlides(recap)).toContainEqual({
+      kind: 'months',
+      busiestMonth: 2,
+    })
+    expect(yearRecapSlides(recap)).toContainEqual({
+      kind: 'clock',
+      trainingTime: recap.trainingTime,
+    })
+  })
+
   it('shows only the intro and summary with nothing logged', () => {
-    expect(yearRecapSlides(yearRecap(emptyLog, 2026, 'kg', now))).toEqual([
+    expect(kinds(yearRecap(emptyLog, 2026, 'kg', now))).toEqual([
       'intro',
       'summary',
     ])
@@ -415,20 +574,26 @@ describe('yearRecapSlides', () => {
       {
         ...emptyLog,
         sessions: [session('a', at(2, 3))],
-        milestones: [single('s', 'Squat', 180, at(2, 3))],
+        milestones: [
+          single('s', 'Squat', 180, at(2, 3)),
+          single('s2', 'Squat', 190, at(2, 10)),
+        ],
         goals: [goal('done', at(2, 4))],
       },
       2026,
       'kg',
       now,
     )
-    expect(yearRecapSlides(recap)).toEqual([
+    expect(kinds(recap)).toEqual([
       'intro',
       'visits',
       'months',
       'weeks',
+      'weekday',
       'time',
+      'clock',
       'milestones',
+      'gain',
       'lifts',
       'goals',
       'summary',
@@ -445,11 +610,12 @@ describe('yearRecapSlides', () => {
       'kg',
       now,
     )
-    expect(yearRecapSlides(recap)).toEqual([
+    expect(kinds(recap)).toEqual([
       'intro',
       'visits',
       'months',
       'weeks',
+      'weekday',
       'summary',
     ])
   })

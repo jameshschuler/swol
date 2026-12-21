@@ -1,36 +1,39 @@
 import { Bar, BarChart, XAxis } from 'recharts'
 import { ChartContainer } from '#/components/ui/chart'
 import type { ChartConfig } from '#/components/ui/chart'
-import { formatMonthName } from '#/lib/format'
-import type { VisitCount } from '#/lib/stats'
+
+export interface RecapVisitBar {
+  label: string
+  value: number
+}
 
 const config = {
-  visits: { label: 'Visits', color: 'var(--background)' },
-  busiest: { label: 'Busiest month', color: 'var(--main)' },
+  value: { label: 'Visits', color: 'var(--background)' },
+  highlight: { label: 'Most visits', color: 'var(--main)' },
 } satisfies ChartConfig
 
-export function RecapMonthsChart({
-  visitsByMonth,
-  busiestMonth,
+export function RecapVisitsChart({
+  bars,
+  highlight,
 }: {
-  visitsByMonth: VisitCount[]
-  busiestMonth: number
+  bars: RecapVisitBar[]
+  highlight: number
 }) {
-  const data = visitsByMonth.map(({ start, visits }, month) => ({
-    label: formatMonthName(start, 'narrow'),
-    visits: month === busiestMonth ? 0 : visits,
-    busiest: month === busiestMonth ? visits : 0,
+  const data = bars.map(({ label, value }, i) => ({
+    label,
+    value: i === highlight ? 0 : value,
+    highlight: i === highlight ? value : 0,
   }))
 
   return (
     <ChartContainer config={config} className="aspect-auto h-48 w-full">
       <BarChart data={data} margin={{ left: 0, right: 0, top: 4 }}>
         <XAxis dataKey="label" tickLine={false} axisLine={false} interval={0} />
-        {(['visits', 'busiest'] as const).map((key) => (
+        {(['value', 'highlight'] as const).map((key) => (
           <Bar
             key={key}
             dataKey={key}
-            stackId="month"
+            stackId="visits"
             fill={`var(--color-${key})`}
             stroke="var(--border)"
             strokeWidth={2}

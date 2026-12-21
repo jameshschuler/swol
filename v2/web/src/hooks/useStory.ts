@@ -54,5 +54,13 @@ export function useStory(count: number, onClose: () => void) {
     onPointerLeave: () => setPaused(false),
   }
 
-  return { index: Math.min(index, count - 1), paused, next, pointerHandlers }
+  const restart = () => setIndex(0)
+
+  return {
+    index: Math.min(index, count - 1),
+    paused,
+    next,
+    restart,
+    pointerHandlers,
+  }
 }

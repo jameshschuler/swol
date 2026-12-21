@@ -67,7 +67,7 @@ export function YearRecapView() {
       label={`Your ${year} recap`}
       slides={yearRecapSlides(recap).map((slide) => (
         <YearRecapSlideContent
-          key={slide}
+          key={slide.kind}
           slide={slide}
           recap={recap}
           year={year}

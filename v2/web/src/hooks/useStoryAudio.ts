@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createStoryAudio } from '#/lib/story-audio'
 import type { StoryAudio } from '#/lib/story-audio'
+import { musicSection } from '#/lib/story-music'
 
 const mutedStorageKey = 'swol-recap-muted'
 
@@ -23,10 +24,10 @@ function writeMuted(muted: boolean) {
 export function useStoryAudio(index: number, count: number) {
   const [muted, setMuted] = useState(readMuted)
   const audio = useRef<StoryAudio | null>(null)
-  const startMuted = useRef(muted)
+  const start = useRef({ muted, section: musicSection(index, count) })
 
   useEffect(() => {
-    const created = createStoryAudio(startMuted.current)
+    const created = createStoryAudio(start.current.muted, start.current.section)
     audio.current = created
     return () => {
       created.close()
@@ -35,6 +36,7 @@ export function useStoryAudio(index: number, count: number) {
   }, [])
 
   useEffect(() => {
+    audio.current?.setSection(musicSection(index, count))
     if (index === count - 1) {
       audio.current?.finale()
     } else if (index > 0) {

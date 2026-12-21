@@ -88,11 +88,14 @@ describe('formatCount', () => {
 })
 
 describe('formatWeekdayName', () => {
-  it('starts the week on Sunday', () => {
-    expect(formatWeekdayName(0)).toBe(
-      new Date(2026, 0, 4).toLocaleDateString(undefined, { weekday: 'short' }),
-    )
-  })
+  it.each(['long', 'short', 'narrow'] as const)(
+    'starts the week on Sunday, %s',
+    (width) => {
+      expect(formatWeekdayName(0, width)).toBe(
+        new Date(2026, 0, 4).toLocaleDateString(undefined, { weekday: width }),
+      )
+    },
+  )
 })
 
 describe('formatMonthName', () => {

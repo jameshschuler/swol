@@ -14,13 +14,19 @@ import {
 } from './dates'
 import type { CalendarMonth, DateRange } from './dates'
 import { formatSign } from './format'
-import { recordsWhenSet } from './milestones'
+import {
+  bestOneRepMax,
+  groupByExercise,
+  oneRepMaxHistory,
+  recordsWhenSet,
+} from './milestones'
 import { elapsedSeconds } from './sessions'
 import {
   completedWorkouts,
   firstVisit,
   visitDays,
   visitDaysInRange,
+  visitsByWeekday,
   visitsPerMonth,
   weekStreaks,
 } from './stats'
@@ -72,6 +78,23 @@ export interface YearRecap extends Recap {
   longestStreak: number
   topExercise: ExerciseCount | null
   heaviestLift: Milestone | null
+  visitsByWeekday: number[]
+  favoriteWeekday: number | null
+  trainingTime: TrainingTime | null
+  biggestGain: StrengthGain | null
+}
+
+export interface TrainingTime {
+  usual: WorkoutSession
+  earliest: WorkoutSession
+}
+
+export type TimeOfDay = 'morning' | 'midday' | 'evening'
+
+export interface StrengthGain {
+  exerciseName: string
+  start: number
+  end: number
 }
 
 const byDate = (a: { achievedAt: string }, b: { achievedAt: string }) =>
@@ -141,10 +164,61 @@ export function monthRecap(
   )
 }
 
-function busiestMonth(visitsByMonth: VisitCount[]): number | null {
-  const counts = visitsByMonth.map(({ visits }) => visits)
+function busiestIndex(counts: number[]): number | null {
   const most = Math.max(...counts)
   return most > 0 ? counts.indexOf(most) : null
+}
+
+const dayStartMinutes = 4 * 60
+const minutesPerDay = 24 * 60
+
+const minutesIntoDay = (iso: string) => {
+  const date = new Date(iso)
+  const minutes = date.getHours() * 60 + date.getMinutes()
+  return (minutes - dayStartMinutes + minutesPerDay) % minutesPerDay
+}
+
+function trainingTime(workouts: WorkoutSession[]): TrainingTime | null {
+  const byTime = [...workouts].sort(
+    (a, b) => minutesIntoDay(a.startedAt) - minutesIntoDay(b.startedAt),
+  )
+  if (byTime.length === 0) {
+    return null
+  }
+  return { usual: byTime[Math.floor(byTime.length / 2)], earliest: byTime[0] }
+}
+
+export function timeOfDay(iso: string): TimeOfDay {
+  const minutes = minutesIntoDay(iso) + dayStartMinutes
+  if (minutes < 12 * 60) {
+    return 'morning'
+  }
+  return minutes < 17 * 60 ? 'midday' : 'evening'
+}
+
+function biggestGain(
+  milestones: Milestone[],
+  range: DateRange,
+  unit: WeightUnit,
+): StrengthGain | null {
+  const gains = groupByExercise(milestones).flatMap(
+    ({ exerciseName, milestones: lifts }) => {
+      const during = oneRepMaxHistory(
+        lifts.filter(({ achievedAt }) => isInRange(achievedAt, range)),
+        unit,
+      ).map(({ estimate }) => estimate)
+      if (during.length === 0) {
+        return []
+      }
+      const before = lifts.filter(
+        ({ achievedAt }) => Date.parse(achievedAt) < range.start.getTime(),
+      )
+      const start = bestOneRepMax(before, unit) ?? during[0]
+      const end = Math.max(start, ...during)
+      return end > start ? [{ exerciseName, start, end }] : []
+    },
+  )
+  return gains.sort((a, b) => b.end - b.start - (a.end - a.start)).at(0) ?? null
 }
 
 function topExercise(milestones: Milestone[]): ExerciseCount | null {
@@ -179,15 +253,23 @@ export function yearRecap(
   const allDays = visitDays(log.sessions, log.legacyCheckIns)
   const recap = periodRecap(log, allDays, range, yearRange(year - 1), unit, now)
   const visitsByMonth = visitsPerMonth(allDays, new Date(year, 11, 1), 12)
+  const yearDays = new Set(visitDaysInRange(allDays, range))
+  const weekdays = visitsByWeekday(yearDays)
+  const workouts = completedWorkouts(log.sessions).filter((workout) =>
+    isInRange(workout.startedAt, range),
+  )
 
   return {
     ...recap,
     visitsByMonth,
-    busiestMonth: busiestMonth(visitsByMonth),
-    longestStreak: weekStreaks(new Set(visitDaysInRange(allDays, range)), now)
-      .longest,
+    busiestMonth: busiestIndex(visitsByMonth.map(({ visits }) => visits)),
+    longestStreak: weekStreaks(yearDays, now).longest,
     topExercise: topExercise(recap.milestones),
     heaviestLift: heaviestLift(recap.milestones),
+    visitsByWeekday: weekdays,
+    favoriteWeekday: busiestIndex(weekdays),
+    trainingTime: trainingTime(workouts),
+    biggestGain: biggestGain(log.milestones, range, unit),
   }
 }
 
@@ -280,29 +362,50 @@ export function recapYear(key: string, first: number, now: Date): number {
 }
 
 export type YearRecapSlide =
-  | 'intro'
-  | 'visits'
-  | 'months'
-  | 'weeks'
-  | 'time'
-  | 'milestones'
-  | 'lifts'
-  | 'goals'
-  | 'summary'
+  | {
+      kind:
+        | 'intro'
+        | 'visits'
+        | 'weeks'
+        | 'time'
+        | 'milestones'
+        | 'lifts'
+        | 'goals'
+        | 'summary'
+    }
+  | { kind: 'months'; busiestMonth: number }
+  | { kind: 'weekday'; favoriteWeekday: number }
+  | { kind: 'clock'; trainingTime: TrainingTime }
+  | { kind: 'gain'; gain: StrengthGain }
 
 export function yearRecapSlides(recap: YearRecap): YearRecapSlide[] {
-  const shown: [YearRecapSlide, boolean][] = [
-    ['intro', true],
-    ['visits', recap.visits > 0],
-    ['months', recap.busiestMonth !== null],
-    ['weeks', recap.visits > 0],
-    ['time', recap.workouts > 0],
-    ['milestones', recap.milestones.length > 0],
-    ['lifts', recap.heaviestLift !== null || recap.sbdTotal.end !== null],
-    ['goals', recap.goalsCompleted.length > 0],
-    ['summary', true],
+  const hasVisits = recap.visits > 0
+  const slides: (YearRecapSlide | false)[] = [
+    { kind: 'intro' },
+    hasVisits && { kind: 'visits' },
+    recap.busiestMonth !== null && {
+      kind: 'months',
+      busiestMonth: recap.busiestMonth,
+    },
+    hasVisits && { kind: 'weeks' },
+    recap.favoriteWeekday !== null && {
+      kind: 'weekday',
+      favoriteWeekday: recap.favoriteWeekday,
+    },
+    recap.workouts > 0 && { kind: 'time' },
+    recap.trainingTime !== null && {
+      kind: 'clock',
+      trainingTime: recap.trainingTime,
+    },
+    recap.milestones.length > 0 && { kind: 'milestones' },
+    recap.biggestGain !== null && { kind: 'gain', gain: recap.biggestGain },
+    (recap.heaviestLift !== null || recap.sbdTotal.end !== null) && {
+      kind: 'lifts',
+    },
+    recap.goalsCompleted.length > 0 && { kind: 'goals' },
+    { kind: 'summary' },
   ]
-  return shown.filter(([, show]) => show).map(([slide]) => slide)
+  return slides.filter((slide) => slide !== false)
 }
 
 export function formatCountChange(change: number, previous: string): string {

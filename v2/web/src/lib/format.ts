@@ -69,8 +69,13 @@ export function formatCount(count: number, word: string): string {
   return `${count.toLocaleString('en-US')} ${word}${count === 1 ? '' : 's'}`
 }
 
-export function formatWeekdayName(weekday: number): string {
-  return formatShortWeekday(new Date(2026, 0, 4 + weekday))
+export function formatWeekdayName(
+  weekday: number,
+  width: 'long' | 'short' | 'narrow',
+): string {
+  return new Date(2026, 0, 4 + weekday).toLocaleDateString(undefined, {
+    weekday: width,
+  })
 }
 
 export function formatShortWeekday(date: Date): string {
