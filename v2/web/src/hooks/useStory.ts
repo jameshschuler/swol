@@ -1,12 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { PointerEvent } from 'react'
+import { storyStep } from '#/lib/story-gesture'
+import type { StoryPress } from '#/lib/story-gesture'
 
-const holdMs = 250
+const pressOf = (event: PointerEvent<HTMLElement>): StoryPress => ({
+  x: event.clientX,
+  y: event.clientY,
+  time: event.timeStamp,
+})
 
 export function useStory(count: number, onClose: () => void) {
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(false)
-  const pressedAt = useRef(0)
+  const pressed = useRef<StoryPress | null>(null)
 
   const next = useCallback(
     () => setIndex((current) => Math.min(current + 1, count - 1)),
@@ -35,23 +41,30 @@ export function useStory(count: number, onClose: () => void) {
 
   const pointerHandlers = {
     onPointerDown: (event: PointerEvent<HTMLElement>) => {
-      pressedAt.current = event.timeStamp
+      event.currentTarget.setPointerCapture(event.pointerId)
+      pressed.current = pressOf(event)
       setPaused(true)
     },
     onPointerUp: (event: PointerEvent<HTMLElement>) => {
+      const press = pressed.current
+      pressed.current = null
       setPaused(false)
-      if (event.timeStamp - pressedAt.current > holdMs) {
+      if (!press) {
         return
       }
       const { left, width } = event.currentTarget.getBoundingClientRect()
-      if (event.clientX - left < width / 3) {
+      const step = storyStep(press, pressOf(event), left, width)
+      if (step === 'previous') {
         previous()
-      } else {
+      }
+      if (step === 'next') {
         next()
       }
     },
-    onPointerCancel: () => setPaused(false),
-    onPointerLeave: () => setPaused(false),
+    onPointerCancel: () => {
+      pressed.current = null
+      setPaused(false)
+    },
   }
 
   const restart = () => setIndex(0)

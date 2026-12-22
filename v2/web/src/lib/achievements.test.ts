@@ -9,6 +9,7 @@ import {
   nextTier,
   progressToNextTier,
   splitByCompletion,
+  unlockedDuring,
   unlockedTiers,
 } from './achievements'
 import type { Achievement, AchievementData } from './achievements'
@@ -306,6 +307,63 @@ describe('splitByCompletion', () => {
 
   it('returns two empty lists for no achievements', () => {
     expect(splitByCompletion([])).toEqual({ inProgress: [], completed: [] })
+  })
+})
+
+describe('unlockedDuring', () => {
+  const year2026 = { start: new Date(2026, 0, 1), end: new Date(2027, 0, 1) }
+  const achievement = (
+    code: string,
+    ...dates: (Date | null)[]
+  ): Achievement => ({
+    code,
+    group: 'Showing up',
+    title: code,
+    description: '',
+    tiers: dates.map((unlockedAt, i) => ({
+      label: `${code} ${i + 1}`,
+      target: i + 1,
+      unlockedAt,
+    })),
+    progress: null,
+  })
+
+  it('keeps the highest level reached in the range, newest first', () => {
+    const unlocks = unlockedDuring(
+      [
+        achievement('visits', new Date(2026, 0, 5), new Date(2026, 2, 1), null),
+        achievement('streak', new Date(2026, 5, 1)),
+      ],
+      year2026,
+    )
+    expect(
+      unlocks.map(({ achievement: { code }, level }) => [code, level]),
+    ).toEqual([
+      ['streak', 1],
+      ['visits', 2],
+    ])
+  })
+
+  it('leaves out levels reached before or after the range', () => {
+    expect(
+      unlockedDuring(
+        [
+          achievement('old', new Date(2025, 11, 31)),
+          achievement('later', new Date(2025, 5, 1), new Date(2027, 0, 1)),
+          achievement('locked', null),
+        ],
+        year2026,
+      ),
+    ).toEqual([])
+  })
+
+  it('counts a level when an earlier one came before the range', () => {
+    const [unlock] = unlockedDuring(
+      [achievement('visits', new Date(2025, 5, 1), new Date(2026, 0, 1))],
+      year2026,
+    )
+    expect(unlock.level).toBe(2)
+    expect(unlock.unlockedAt).toEqual(new Date(2026, 0, 1))
   })
 })
 
