@@ -2,6 +2,8 @@ module github.com/jamesschuler/swol/v2/api
 
 go 1.26.0
 
+toolchain go1.27.5
+
 require (
 	github.com/anthropics/anthropic-sdk-go/v2 v2.21.0
 	github.com/go-chi/chi/v5 v5.5.0
