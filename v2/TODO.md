@@ -8,6 +8,8 @@
 
 - [x] Move the SBD and weightlifting totals (`TotalsSection`) off the milestones page, to the bottom of the stats page.
 
+- [ ] Move fully to TypeScript 7 once typescript-eslint supports it. Today `typescript` stays on 6.0 for lint and the editor, and `npm run typecheck` uses TypeScript 7 through the `typescript-7` alias. Then: set `typescript` to 7, drop the alias, go back to `tsc --noEmit`, and remove the `typescript` ignore rule in `.github/dependabot.yml`. Until then, bump the `typescript-7` alias by hand.
+
 ## Repo settings
 
 - [x] Repo description and website link.
