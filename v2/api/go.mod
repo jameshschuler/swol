@@ -5,7 +5,7 @@ go 1.26.0
 toolchain go1.27.5
 
 require (
-	github.com/anthropics/anthropic-sdk-go/v2 v2.25.0
+	github.com/anthropics/anthropic-sdk-go/v2 v2.26.0
 	github.com/go-chi/chi/v5 v5.5.0
 	github.com/go-chi/cors v1.2.2
 	github.com/google/uuid v1.6.0
