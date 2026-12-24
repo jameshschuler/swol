@@ -7,6 +7,7 @@ A Go API and a TanStack Start single-page app on Supabase. You log gym visits (a
 - `api/`: Go API (chi, pgx, sqlc). Supabase validates auth tokens through `auth-go`. Goose migrations are in `api/migrations`. `internal/programai` asks Claude (Opus 5.5) to write and revise training programs.
 - `web/`: TanStack Start in SPA mode, with TanStack Query, neobrutalism components on Base UI, and Lucide icons.
 - `supabase/`: Supabase CLI config for running a local stack. Migrations don't live here (see Database below).
+- `OVERVIEW.md`: how the web app, API, database, Supabase Auth and Render connect.
 - `TODO.md`: planned work.
 - `../render.yaml`: Render blueprint for the API web service and the static site.
 
