@@ -2,7 +2,7 @@
 
 ## Smaller tasks
 
-- [ ] Write a short overview of each part of the system (web, API, database, Supabase auth, Render) and how they connect.
+- [x] Write a short overview of each part of the system (web, API, database, Supabase auth, Render) and how they connect. See `OVERVIEW.md`.
 - [x] Dashboard: move "Recent milestones" up, right under the current session card and above the week. Goals keep their own card below.
 - [x] Add an exercise from the exercises page. Today the only way is "+ New exercise" inside the milestone or goal form, and the empty state says so. Put a "New exercise" button in the page header that opens `NewExerciseForm` in a `FormSheet`, and change the empty-state copy.
 
